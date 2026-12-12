@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 import { profile, type ChatKnowledge } from '@portfolio/content';
 import { RevealObserver } from '@/components/motion';
 import { ChatProvider } from '@/components/portfolio-chat';
-import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { themeScript } from '@/components/theme-toggle';
 import { VisitorPassProvider } from '@/components/visitor-pass';
@@ -66,10 +65,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <VisitorPassProvider>
           <ChatProvider knowledge={chatKnowledge}>
             <SiteHeader />
-            <main id="main" className="flex-1">
+            <main id="main" className="flex-1 pb-32">
               {children}
             </main>
-            <SiteFooter />
           </ChatProvider>
         </VisitorPassProvider>
         <RevealObserver />
