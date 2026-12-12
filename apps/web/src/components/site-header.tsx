@@ -9,7 +9,7 @@ export function SiteHeader() {
     <header>
       <Container className="flex items-baseline justify-between gap-6 pt-8 pb-4 sm:pt-10">
         <Link href="/" className="text-[17px] tracking-[-0.01em] text-ink transition-opacity hover:opacity-60">
-          {profile.name}
+          {"Home"}
         </Link>
         <nav aria-label="Main">
           <NavLinks github={github} />
