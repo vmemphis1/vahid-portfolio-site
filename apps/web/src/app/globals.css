@@ -6,9 +6,9 @@
    categorical palette, stepped separately for light and dark. */
 :root {
   color-scheme: light;
-  --page: #f7f6f2;
-  --surface: #fbfaf7;
-  --sunken: #eeece6;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --sunken: #f2f2f2;
   --ink: #1b1a18;
   --ink-2: #6e6b64;
   --ink-3: #9b978e;
