@@ -34,3 +34,16 @@ export function NavLinks({ github }: { github: string | null }) {
     </ul>
   );
 }
+
+export function HomeLink() {
+  const active = usePathname() === '/';
+  return (
+    <Link
+      href="/"
+      aria-current={active ? 'page' : undefined}
+      className="link-sweep text-[17px] tracking-[-0.01em] text-ink transition-colors"
+    >
+      Home
+    </Link>
+  );
+}
