@@ -22,6 +22,8 @@ go, for step 5.
 3. Deploy. The site works straight away with the bundled content.
 4. Note the production address, for example `https://your-site.vercel.app`. The rest of this guide calls
    it the site URL.
+5. Open the project's **Analytics** tab and enable Web Analytics. The site already loads the tracking
+   script, but Vercel only records visits once this is switched on.
 
 `apps/web/vercel.json` pins functions to Sydney (`syd1`), next to the Supabase and AWS regions.
 
