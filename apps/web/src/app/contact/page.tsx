@@ -16,7 +16,7 @@ export default function ContactPage() {
 
   return (
     <Container className="pt-20 sm:pt-28">
-      <PageTitle>Get in touch.</PageTitle>
+      <PageTitle>Get in touch</PageTitle>
       <div className="rise mt-14" style={stagger(2)}>
         {ready ? (
           <ContactForm />
