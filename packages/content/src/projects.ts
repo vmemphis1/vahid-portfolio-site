@@ -10,6 +10,9 @@ export const projects: Project[] = [
     summary: [
       'Kindred turns choosing a baby name into a card deck. Swipe right to shortlist, left to pass and up for top picks, with multi-step undo and filters for gender, cultural region, meaning, length and first letter. A searchable catalogue covers the full list by name, culture or meaning.',
       'Shortlists save in the browser and can be shared with a partner as a match link. Optional Google or passkey accounts sync them across devices, and each name can be heard aloud through a voice generated once and then cached.',
+      'The app is built with React 19, TypeScript, Vite and Tailwind CSS 4, and runs on Cloudflare Workers with D1 for accounts, KV for cached audio and Workers AI for the voice.',
+      'Every page is sent with a strict content security policy and headers that force HTTPS and block framing by other sites. Sessions use a random token that the database stores only as a hash, in a cookie that page scripts cannot read. Google sign-in uses PKCE and a one-time state check, and each passkey challenge expires after five minutes and works only once.',
+      'Any request that changes an account or a shortlist must come from Kindred itself. Every database query uses bound parameters, request bodies have a size limit, and synced shortlists are checked against the name catalogue on the server before they are saved. Exported CSV files are guarded against spreadsheet formula injection.',
     ],
     category: 'Web app',
     status: 'live',
@@ -66,6 +69,8 @@ export const projects: Project[] = [
     summary: [
       'Can a small transformer forecast stock market volatility better than established statistical models, and is it worth the extra compute? Seven models forecast next-day and next-week volatility for 20 large US and Australian stocks and two index funds from 2005 to 2026.',
       'Every setting was frozen on data up to 2018. The 2019 to 2026 test period, including the COVID-19 crash, was evaluated exactly once and locked with a fingerprint of the data, settings and models. The transformer beat the standard HAR-RV benchmark by about 4 percent on next-day forecasts, but it was no better than HAR-X, a linear model given the same inputs, at about 1,000 times the training cost.',
+      'The study is written in Python, with PyTorch for the neural networks and statsmodels and arch for the statistical models. Every dependency is pinned to an exact version with uv, and the code is released under the MIT licence.',
+      'Each raw price file is saved read-only with a SHA-256 checksum, and every later step checks those checksums before it runs. A download that fails partway never replaces the existing data, and prices are not silently repaired. The locked test refuses to run again on changed data or settings, and any override is written into the lock file.',
     ],
     category: 'Machine learning research',
     status: 'complete',
@@ -126,6 +131,9 @@ export const projects: Project[] = [
     summary: [
       'carrybot simulates one trade: long spot bitcoin and short the perpetual future of the same size, collecting the funding rate that shorts are paid. It never places an order and holds no API keys. Fills are simulated against live public order books, and every decision is logged with its inputs.',
       'The main output is not profit but a measurement of prediction reliability: predicted against realised carry, hit rates, error distributions, calibration, and predicted against realised fees and slippage. Backtests on 2020 to 2026 archives use a fixed in-sample and out-of-sample split, and a study extends the work to ETH, SOL and quarterly futures.',
+      'The bot is written in Python, with httpx and websockets for market data, pydantic for settings and SQLite for the ledger. It is released under the MIT licence.',
+      'Every request must match an allowlist of public hosts, paths and query names. Connections use HTTPS or secure WebSockets with certificate checks always on, and redirects are never followed. The client can only send GET requests and has no way to attach keys or headers, and a test scans the code for any private trading endpoint.',
+      'Five kill switches halt the bot and close the position when drawdown, margin, basis, stale data or strongly negative funding cross their limits. Any missing or unknown setting stops the bot before it starts, and backtest archives are checked against the exchange’s published checksums.',
     ],
     category: 'Quantitative research',
     status: 'complete',
@@ -185,6 +193,8 @@ export const projects: Project[] = [
     summary: [
       'aht downloads each monthly Cotality Home Value Index release as soon as it is published, reads the figures out of the PDF, and reconciles monthly, quarterly and annual changes into one revised growth path per region.',
       'It charts the price gradient, its acceleration and the residuals around them, so turning points appear before they reach annual figures. Every screen exists as an interactive web app and as a terminal view that fits 80 columns.',
+      'The tool is written in Python, with pdfplumber for the PDFs and Rich for the terminal. The web app uses a standard-library server and a plain JavaScript front end. GitHub Actions runs Ruff and the tests on Python 3.10 to 3.13 with read-only permissions, and the code is released under the MIT licence.',
+      'The server listens only on the local machine and warns if it is started on any other address. Every response carries a strict content security policy that allows no inline scripts, and the refresh action needs a custom header that other websites cannot send. Only five fixed files can be served, text from the API is never inserted as HTML, and downloads are accepted only from the publisher’s own addresses.',
     ],
     category: 'Data tool',
     status: 'active',
@@ -244,6 +254,9 @@ export const projects: Project[] = [
     summary: [
       'Banks and regulators use different words for similar practices, which makes their disclosures hard to compare. The project defines a shared OWL vocabulary for institutions, frameworks and governance practices, and applies it to 32 archived documents.',
       'The graph covers CBA, NAB, Westpac, ANZ, JPMorgan Chase, Goldman Sachs and HSBC alongside the EU AI Act, the NIST AI Risk Management Framework and Australia’s AI Ethics Principles. Each of its 94 evidence excerpts keeps the original wording, a page reference and a link that opens the archived source at the cited passage.',
+      'A Python server built on the standard library and RDFLib serves a plain JavaScript interface, with Cytoscape.js for the graph and PDF.js for the sources. The chat runs offline over the graph, and can optionally use a free local model through Ollama or LM Studio.',
+      'The server listens on the local machine and refuses requests whose host name is not local, which blocks DNS rebinding attacks. Changes must arrive as JSON from the explorer’s own page, within size limits. Queries can only read the local graph, because SERVICE and FROM clauses are refused, and the chat will only connect to a model on the same machine.',
+      'Uploads are limited to PDF and HTML files of up to 25\u00a0MB. Each file is checked by its contents, saved under a safe new name and held for review before it joins the graph. Archived web pages open in a sandbox that blocks their scripts, and no file path can reach outside the corpus folder.',
     ],
     category: 'Knowledge graph',
     status: 'complete',
@@ -264,7 +277,7 @@ export const projects: Project[] = [
       { label: 'Archived sources', value: '32' },
       { label: 'Evidence excerpts', value: '94' },
     ],
-    tech: ['Python', 'RDFLib', 'OWL and Turtle', 'SPARQL', 'JavaScript', 'Cytoscape.js', 'PDF.js'],
+    tech: ['Python', 'RDFLib', 'OWL and Turtle', 'SPARQL', 'JavaScript', 'Cytoscape.js', 'PDF.js', 'Ollama'],
     learningObjectives: [
       'Model a regulatory domain as an ontology driven by explicit competency questions.',
       'Keep provenance for every fact, so any answer can be checked against its source.',
@@ -303,6 +316,8 @@ export const projects: Project[] = [
     summary: [
       'One Python file serves the data and one HTML file draws it. The board shows world indices, currencies, commodities and crypto with sparklines, US large-cap movers, an interactive candlestick chart, the US Treasury curve, macro and energy data, a sector heat map, headlines, SEC filings, a watchlist and an earnings calendar.',
       'With a free Finnhub key, prices for US stocks, crypto and currencies update every second over WebSockets. Without any keys the board still runs on the sources that need none.',
+      'The back end is FastAPI and Uvicorn on Python, with every dependency pinned to an exact version. It is released under the MIT licence.',
+      'The server listens only on the local machine, accepts only localhost host names and has its API documentation pages turned off. Keys live in a git-ignored file, are held only in memory and are blanked out of any error shown on screen. Every ticker symbol is checked against a strict pattern, filing links must point to the SEC, and text from providers is escaped before it is drawn.',
     ],
     category: 'Data tool',
     status: 'complete',
@@ -360,7 +375,9 @@ export const projects: Project[] = [
       'The site publishes one author’s life stories on their own domain. Readers browse the stories on a timeline by year, search them, and sort them by when they happened or when they were posted. Each story has its own page with a main photo and caption, and a shared link shows the story’s title, summary and photo.',
       'The author signs in to a private writing desk to draft, edit and publish each story, and to add one main photo with a caption. The desk accepts JPEG, PNG and WebP photos up to 10\u00a0MB. Drafts and their photos stay private until the story is published.',
       'Whenever the published stories change, the site asks GitHub Actions to render the whole collection as an A4 book with a linked contents page and bookmarks. Readers download the latest edition from the home page, and a new one is usually ready within a couple of minutes.',
-      'Cloudflare protects the domain with bot protection, a rate limit on sign-in attempts and a minimum of TLS 1.2. The stories database is exported every week, and the photo bucket is backed up separately.',
+      'The site is a Next.js 16 and React 19 app written in TypeScript with Tailwind CSS. It is built with Vite through vinext and runs on a single Cloudflare Worker, with Drizzle ORM over a D1 database. The book is rendered by a Python script that uses ReportLab, pypdf and Pillow.',
+      'Cloudflare protects the domain with bot protection, a rate limit on sign-in attempts and a minimum of TLS 1.2. The site adds its own limit of 10 failed sign-ins per network address in 15 minutes, and stores each address only as a scrambled key. The session cookie is signed, hidden from page scripts and withheld from other sites, and sign-in and sign-out refuse requests that come from another site.',
+      'Every response tells browsers to use HTTPS only, refuses to appear inside another site’s frame and limits where forms can be sent. Older deployed versions have no public preview address. GitHub Actions runs with read-only permissions, actions pinned to exact commits and monthly Dependabot updates. The stories database is exported every week, and the photo bucket is backed up separately.',
     ],
     category: 'Web app',
     status: 'live',
@@ -419,11 +436,14 @@ export const projects: Project[] = [
     summary: [
       'Vercel renders and serves the pages. Supabase stores the project write-ups in Postgres and tells Vercel to rebuild a page when a row changes. A Cloudflare Worker caches GitHub activity at the edge and serves screenshots from R2, and an AWS Lambda function handles the contact form.',
       'Each workload sits on the platform whose strengths fit it, and every free allowance was checked against the expected use before anything was deployed.',
+      'The site is a Next.js 16 and React 19 app written in TypeScript with Tailwind CSS 4. One npm workspace also holds the Worker, the AWS CDK stack in TypeScript, the Python contact function and the database migration, and GitHub Actions type-checks, tests and builds all of them on every change.',
+      'Every page is sent with headers that stop other sites framing it and stop browsers guessing file types. The public database key is read-only through row level security, and the rebuild trigger sits in a private schema that reads its secret from Supabase Vault. Vercel keeps only SHA-256 digests of the rebuild tokens and compares them in constant time.',
+      'The AI chat and the contact form both need a signed visit pass, issued after one Turnstile check, and both limit requests per network while storing only hashed addresses. The chat also drops any earlier reply the Worker did not send itself, so a visitor cannot plant words in its history. On AWS, the contact function may only write to one table, publish to one topic and read one parameter, and it never logs names, emails or messages.',
     ],
     category: 'Cloud architecture',
     status: 'live',
     year: 2026,
-    repo: { owner: OWNER, name: 'portfolio-site' },
+    repo: { owner: OWNER, name: 'vahid-portfolio-site' },
     demoUrl: null,
     hosting: {
       host: 'vercel',
