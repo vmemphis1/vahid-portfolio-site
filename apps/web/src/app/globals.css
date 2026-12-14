@@ -170,9 +170,12 @@
   }
 
   /* Entrance on first paint, for the top of each page. Items roll in one after another, a step apart by --i, or at
-     an exact --delay. It moves exactly like a reveal, so the two read as one sequence. */
+     an exact --delay, coming into focus as they settle. It moves exactly like a reveal, so the two read as one
+     sequence. */
   .rise {
-    animation: rise 0.9s var(--ease-out) both;
+    animation:
+      rise 0.9s var(--ease-out) both,
+      focus-in 0.75s var(--ease-out) backwards;
     animation-delay: var(--delay, calc(var(--i, 0) * 80ms + 60ms));
   }
 
@@ -203,10 +206,14 @@
     transition-delay: var(--reveal-wait, 0ms);
   }
 
-  /* Waits for the opening animation too, so nothing below the fold fades in ahead of the headline. */
+  /* Waits for the opening animation too, so nothing below the fold fades in ahead of the headline. It comes into
+     focus as it settles, as an animation of its own that starts with the transition, so nothing waiting off screen
+     sits blurred. */
   .js.intro-ready [data-reveal].is-in {
     opacity: 1;
     transform: none;
+    animation: focus-in 0.75s var(--ease-out) backwards;
+    animation-delay: var(--reveal-wait, 0ms);
   }
 
   .page-enter {
@@ -278,8 +285,10 @@
   }
 }
 
-/* Opacity and transform only, so the compositor runs it smoothly even while the page's scripts start up.
-   A blur here would tie every frame to the main thread. */
+/* Opacity and transform only, so the compositor runs it smoothly even while the page's scripts start up. The blur
+   is kept to focus-in, a separate animation, because a blur ties its frames to the main thread: on a busy first
+   load it may clear a moment late, but the rise itself never stutters. It fills backwards only: held at its end,
+   it would leave a zero blur on every item, which still changes how they stack and contain fixed overlays. */
 @keyframes rise {
   from {
     opacity: 0;
@@ -288,6 +297,15 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes focus-in {
+  from {
+    filter: blur(6px);
+  }
+  to {
+    filter: none;
   }
 }
 
