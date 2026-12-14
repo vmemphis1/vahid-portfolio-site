@@ -19,7 +19,6 @@ import './globals.css';
 const newsreader = Newsreader({
   subsets: ['latin'],
   style: 'normal',
-  axes: ['opsz'],
   display: 'swap',
   variable: '--font-newsreader',
 });
@@ -27,7 +26,6 @@ const newsreader = Newsreader({
 const newsreaderItalic = Newsreader({
   subsets: ['latin'],
   style: 'italic',
-  axes: ['opsz'],
   display: 'swap',
   preload: false,
   variable: '--font-newsreader-italic',
