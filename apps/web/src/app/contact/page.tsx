@@ -17,11 +17,11 @@ export default function ContactPage() {
   return (
     <Container className="pt-20 sm:pt-28">
       <PageTitle>Get in touch</PageTitle>
-      <div className="rise mt-14" style={stagger(2)}>
+      <div className="mt-14">
         {ready ? (
-          <ContactForm />
+          <ContactForm from={2} />
         ) : (
-          <p className="text-[19px] leading-relaxed text-ink-2">
+          <p className="rise text-[19px] leading-relaxed text-ink-2" style={stagger(2)}>
             The form is offline right now.
             {github ? (
               <>

@@ -8,12 +8,19 @@ export function Container({ className, wide = false, children }: { className?: s
   return <div className={cx('mx-auto w-full px-6 sm:px-8', wide ? 'max-w-4xl' : 'max-w-[44rem]', className)}>{children}</div>;
 }
 
-/** Sets the stagger position of an animated item. */
+/** Sets the position of an entrance item in its page's sequence. Each position is one 80 ms step later. */
 export const stagger = (i: number): CSSProperties => ({ '--i': i }) as CSSProperties;
 
-export function PageTitle({ children, className }: { children: ReactNode; className?: string }) {
+/** Starts an entrance item at an exact moment, in milliseconds, instead of at a position in the sequence. */
+export const delay = (ms: number): CSSProperties => ({ '--delay': `${Math.round(ms)}ms` }) as CSSProperties;
+
+/** The page heading, first in its page's entrance unless `index` puts it later. */
+export function PageTitle({ children, className, index }: { children: ReactNode; className?: string; index?: number }) {
   return (
-    <h1 className={cx('rise text-[2.6rem] leading-[1.08] font-normal tracking-[-0.02em] text-balance sm:text-[3.4rem]', className)}>
+    <h1
+      className={cx('rise text-[2.6rem] leading-[1.08] font-normal tracking-[-0.02em] text-balance sm:text-[3.4rem]', className)}
+      style={index ? stagger(index) : undefined}
+    >
       {children}
     </h1>
   );

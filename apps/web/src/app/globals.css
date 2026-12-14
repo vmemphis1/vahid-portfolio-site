@@ -169,21 +169,38 @@
     background-size: 100% 1px, 100% 1px;
   }
 
-  /* Entrance on first paint. Items stagger by --i. */
+  /* Entrance on first paint, for the top of each page. Items roll in one after another, a step apart by --i, or at
+     an exact --delay. It moves exactly like a reveal, so the two read as one sequence. */
   .rise {
-    animation: rise 1s var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 80ms + 60ms);
+    animation: rise 0.9s var(--ease-out) both;
+    animation-delay: var(--delay, calc(var(--i, 0) * 80ms + 60ms));
   }
 
-  /* Revealed as they scroll into view. Hidden only when scripts run, so the page reads fine without them. */
+  /* The home page name. Each letter rolls up out of a line just below its word, at its own --delay, tilting
+     upright as it lands. Words are clipped below so letters appear from behind that line, and kept whole so a word
+     never wraps between letters. */
+  .name-word {
+    display: inline-block;
+    white-space: nowrap;
+    clip-path: inset(-0.4em -0.3em -0.14em -0.3em);
+  }
+
+  .name-letter {
+    display: inline-block;
+    transform-origin: 0% 100%;
+    animation: name-letter 1.15s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  /* Revealed as they scroll into view, each taking the next step in a running sequence (see RevealObserver).
+     Hidden only when scripts run, so the page reads fine without them. */
   .js [data-reveal] {
     opacity: 0;
     transform: translateY(16px);
     transition:
       opacity 0.9s var(--ease-out),
       transform 0.9s var(--ease-out);
-    /* --reveal-wait holds a reveal back until the entrance has played. RevealObserver sets it. */
-    transition-delay: calc(var(--reveal-wait, 0ms) + var(--i, 0) * 70ms);
+    transition-delay: var(--reveal-wait, 0ms);
   }
 
   /* Waits for the opening animation too, so nothing below the fold fades in ahead of the headline. */
@@ -198,7 +215,7 @@
 
   /* The opening animation holds on its first frame until the reading font has loaded. See lib/intro.ts. */
   @media (prefers-reduced-motion: no-preference) {
-    .js:not(.intro-ready) :is(.rise, .page-enter) {
+    .js:not(.intro-ready) :is(.rise, .name-letter, .page-enter) {
       animation-play-state: paused;
     }
   }
@@ -228,7 +245,22 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The easing overshoots a touch, so each letter settles into place rather than stopping dead. */
+@keyframes name-letter {
+  from {
+    opacity: 0;
+    transform: translateY(110%) rotate(12deg);
+  }
+  45% {
+    opacity: 1;
   }
   to {
     opacity: 1;
