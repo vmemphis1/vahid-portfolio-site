@@ -1,8 +1,6 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
-import { GeistMono } from 'geist/font/mono';
-import { GeistSans } from 'geist/font/sans';
-import { Newsreader } from 'next/font/google';
+import { Geist, Geist_Mono, Newsreader } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { profile, type ChatKnowledge } from '@portfolio/content';
 import { RevealObserver } from '@/components/motion';
@@ -13,15 +11,30 @@ import { VisitorPassProvider } from '@/components/visitor-pass';
 import { config } from '@/lib/config';
 import { getContent } from '@/lib/content';
 import { getGithubActivity } from '@/lib/github';
+import { introScript } from '@/lib/intro';
 import './globals.css';
 
+// Only the upright reading face is preloaded, because every page needs it for its first paint. The italic face and
+// the two Geist faces load when a page first uses them, so they never compete with it for bandwidth.
 const newsreader = Newsreader({
   subsets: ['latin'],
-  style: ['normal', 'italic'],
+  style: 'normal',
   axes: ['opsz'],
   display: 'swap',
   variable: '--font-newsreader',
 });
+
+const newsreaderItalic = Newsreader({
+  subsets: ['latin'],
+  style: 'italic',
+  axes: ['opsz'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-newsreader-italic',
+});
+
+const geistSans = Geist({ subsets: ['latin'], display: 'swap', preload: false, variable: '--font-geist-sans' });
+const geistMono = Geist_Mono({ subsets: ['latin'], display: 'swap', preload: false, variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(config.siteUrl),
@@ -50,11 +63,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang="en-AU"
-      className={`${newsreader.variable} ${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${newsreader.variable} ${newsreaderItalic.variable} ${geistSans.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: introScript(newsreader.style.fontFamily) }} />
       </head>
       <body className="flex min-h-dvh flex-col">
         <a

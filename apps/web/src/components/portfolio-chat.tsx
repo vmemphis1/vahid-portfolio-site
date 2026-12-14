@@ -63,7 +63,9 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
   const pathname = usePathname() || '/';
   const { ensure, invalidate } = useVisitorPass();
   const [open, setOpen] = useState(false);
-  const [inlineVisible, setInlineVisible] = useState(false);
+  // The home page opens with its inline prompt on screen, so the floating button starts hidden there rather than
+  // showing on first paint and fading out once the prompt reports in.
+  const [inlineVisible, setInlineVisible] = useState(pathname === '/');
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);

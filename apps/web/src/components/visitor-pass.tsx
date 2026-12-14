@@ -5,7 +5,7 @@ import { config, passEnabled } from '@/lib/config';
 import { cx } from './ui';
 
 /**
- * One Turnstile check per visit. It runs in the background shortly after the first page loads and is usually
+ * One Turnstile check per visit. It runs in the background a few seconds after the first page loads and is usually
  * invisible. The Worker swaps the token for a signed pass that lasts 12 hours, and both the chat and the contact
  * form send that pass instead of running checks of their own. Pages are never gated, so search engines and AI
  * agents that open a link can read everything.
@@ -26,6 +26,8 @@ const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render
 const STORAGE_KEY = 'visit-pass';
 /** A pass this close to expiry is replaced rather than used. */
 const MARGIN_MS = 5 * 60_000;
+/** How long after the page loads the entry check starts, which leaves the opening animation to play undisturbed. */
+const SETTLE_MS = 3000;
 
 interface StoredPass {
   pass: string;
@@ -138,16 +140,27 @@ export function VisitorPassProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // The one check on entry, once the page has settled.
+  // The one check on entry. It waits until the page has loaded and the opening animation has played, because the
+  // Turnstile script and its challenge would otherwise compete with the animation for the main thread. The chat and
+  // contact form still run it straight away if a visitor uses them first.
   useEffect(() => {
     if (!passEnabled || readStored()) return;
     const start = () => void ensure();
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(start, { timeout: 2500 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(start, 1200);
-    return () => clearTimeout(id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let idle: number | undefined;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        if ('requestIdleCallback' in window) idle = window.requestIdleCallback(start, { timeout: 2000 });
+        else start();
+      }, SETTLE_MS);
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    return () => {
+      window.removeEventListener('load', schedule);
+      clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+    };
   }, [ensure]);
 
   const value = useMemo(() => ({ ensure, invalidate }), [ensure, invalidate]);
