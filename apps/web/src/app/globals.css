@@ -176,19 +176,19 @@
     animation-delay: var(--delay, calc(var(--i, 0) * 80ms + 60ms));
   }
 
-  /* The home page name. Each letter rolls up out of a line just below its word, at its own --delay, tilting
-     upright as it lands. Words are clipped below so letters appear from behind that line, and kept whole so a word
-     never wraps between letters. */
-  .name-word {
+  /* Page titles and the home page name. Each letter rolls up out of a line just below its word, at its own --delay,
+     tilting upright as it lands. Words are clipped below so letters appear from behind that line, and kept whole so
+     a word never wraps between letters. */
+  .title-word {
     display: inline-block;
     white-space: nowrap;
     clip-path: inset(-0.4em -0.3em -0.14em -0.3em);
   }
 
-  .name-letter {
+  .title-letter {
     display: inline-block;
     transform-origin: 0% 100%;
-    animation: name-letter 1.15s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+    animation: title-letter 1.15s cubic-bezier(0.2, 1.2, 0.35, 1) both;
     animation-delay: var(--delay, 0ms);
   }
 
@@ -215,7 +215,7 @@
 
   /* The opening animation holds on its first frame until the reading font has loaded. See lib/intro.ts. */
   @media (prefers-reduced-motion: no-preference) {
-    .js:not(.intro-ready) :is(.rise, .name-letter, .page-enter) {
+    .js:not(.intro-ready) :is(.rise, .title-letter, .page-enter) {
       animation-play-state: paused;
     }
   }
@@ -292,7 +292,7 @@
 }
 
 /* The easing overshoots a touch, so each letter settles into place rather than stopping dead. */
-@keyframes name-letter {
+@keyframes title-letter {
   from {
     opacity: 0;
     transform: translateY(110%) rotate(12deg);

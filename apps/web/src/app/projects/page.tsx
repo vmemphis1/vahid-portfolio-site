@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Container, PageTitle } from '@/components/ui';
+import { PageTitle } from '@/components/title';
+import { Container } from '@/components/ui';
 import { WorkList } from '@/components/work-list';
 import { getContent } from '@/lib/content';
 import { toWorkItem } from '@/lib/work';

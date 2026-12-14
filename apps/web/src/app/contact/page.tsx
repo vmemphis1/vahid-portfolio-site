@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { profile } from '@portfolio/content';
 import { ContactForm } from '@/components/contact-form';
-import { Container, PageTitle, stagger } from '@/components/ui';
+import { afterTitle, PageTitle } from '@/components/title';
+import { Container, delay } from '@/components/ui';
 import { config, passEnabled } from '@/lib/config';
 
 export const metadata: Metadata = {
@@ -10,18 +11,21 @@ export const metadata: Metadata = {
   alternates: { canonical: '/contact' },
 };
 
+const TITLE = 'Get in touch';
+
 export default function ContactPage() {
   const github = profile.links.find((l) => l.label === 'GitHub');
   const ready = Boolean(config.contactUrl && passEnabled);
+  const after = afterTitle(TITLE);
 
   return (
     <Container className="pt-20 sm:pt-28">
-      <PageTitle>Get in touch</PageTitle>
+      <PageTitle>{TITLE}</PageTitle>
       <div className="mt-14">
         {ready ? (
-          <ContactForm from={2} />
+          <ContactForm start={after} />
         ) : (
-          <p className="rise text-[19px] leading-relaxed text-ink-2" style={stagger(2)}>
+          <p className="rise text-[19px] leading-relaxed text-ink-2" style={delay(after)}>
             The form is offline right now.
             {github ? (
               <>

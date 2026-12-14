@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { INTRO_READY_EVENT } from '@/lib/intro';
+import { TITLE_HOLD_MS } from './title';
 
 /** The beat between one item and the next as a page rolls in, the same step as the entrance's own stagger. */
 const STEP_MS = 80;
@@ -17,13 +18,13 @@ declare global {
   }
 }
 
-/** The entrance animations: the `rise` items at the top of a page and the letters of the home page name. */
-const ENTRANCE = new Set(['rise', 'name-letter']);
+/** The entrance animations: the `rise` items at the top of a page and the letters of its title. */
+const ENTRANCE = new Set(['rise', 'title-letter']);
 
 /**
  * Milliseconds from now until a reveal can start without overtaking the page's entrance, the items that settle in
  * one after another at the top of the page. It reads their timings from the running animations, so it follows the
- * stylesheet.
+ * stylesheet. A title's letters get a longer beat after them, the same as the items that follow a title.
  */
 function entranceWait(): number {
   const now = Number(document.timeline.currentTime ?? 0);
@@ -37,10 +38,11 @@ function entranceWait(): number {
       if (box.bottom < 0 || box.top > window.innerHeight) continue;
     }
     const delay = Number(animation.effect?.getTiming().delay ?? 0);
+    const beat = (animation as Partial<CSSAnimation>).animationName === 'title-letter' ? TITLE_HOLD_MS : STEP_MS;
     // No start time means it starts on the next frame, so its remaining wait is its whole delay.
-    last = Math.max(last, animation.startTime == null ? delay : Number(animation.startTime) + delay - now);
+    last = Math.max(last, (animation.startTime == null ? delay : Number(animation.startTime) + delay - now) + beat);
   }
-  return Math.max(0, last + STEP_MS);
+  return Math.max(0, last);
 }
 
 const inDocumentOrder = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);

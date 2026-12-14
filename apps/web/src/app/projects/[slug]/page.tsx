@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { repoUrl, type MediaItem, type ProjectStatus } from '@portfolio/content';
 import { CountUp } from '@/components/motion';
 import { MULTI_CLOUD_SLUG, MultiCloudDetails } from '@/components/multi-cloud-details';
-import { Container, ExternalLink, PageTitle, stagger } from '@/components/ui';
+import { afterTitle, PageTitle } from '@/components/title';
+import { Container, delay, ExternalLink } from '@/components/ui';
 import { ZoomImage } from '@/components/zoom-image';
 import { getContent, getProject } from '@/lib/content';
 import { mediaUrl } from '@/lib/media';
@@ -58,6 +59,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const previous = index > 0 ? projects[index - 1] : null;
   const next = index < projects.length - 1 ? projects[index + 1] : null;
   const code = repoUrl(project);
+  // The title rolls in after the breadcrumb, and the rest of the header follows once its letters are under way.
+  const after = afterTitle(project.title, 1);
 
   return (
     <Container className="pt-14 sm:pt-20">
@@ -72,10 +75,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
       <header className="pt-10">
         <PageTitle index={1}>{project.title}</PageTitle>
-        <p className="rise mt-5 text-[20px] leading-snug text-pretty text-ink-2" style={stagger(2)}>
+        <p className="rise mt-5 text-[20px] leading-snug text-pretty text-ink-2" style={delay(after)}>
           {project.tagline}
         </p>
-        <ul className="rise mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-3" style={stagger(3)}>
+        <ul className="rise mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-3" style={delay(after + 80)}>
           <li className="tabular">{project.year}</li>
           <li>{project.category}</li>
           <li>{statusLabel[project.status]}</li>
@@ -98,7 +101,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
       <div className="mt-14 space-y-5 text-[19px] leading-[1.65] text-pretty">
         {project.summary.map((paragraph, i) => (
-          <p key={paragraph} className="rise" style={stagger(4 + i)}>
+          <p key={paragraph} className="rise" style={delay(after + 160 + i * 80)}>
             {paragraph}
           </p>
         ))}
