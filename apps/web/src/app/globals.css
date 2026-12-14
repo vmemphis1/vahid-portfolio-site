@@ -220,8 +220,46 @@
     }
   }
 
-  .sheet-in {
-    animation: sheet-in 0.55s var(--ease-out) both;
+  /* The chat pane floats: in the corner when the Ask button opens it, beside the ask box when that does, and with a
+     small margin all round on phones. Its surface is a layer of its own, so it can grow out of whatever opened it
+     (see components/chat-motion.ts). */
+  .chat-pane {
+    position: fixed;
+    inset: 0.625rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (width >= 40rem) {
+    /* Level with the Ask button, which moves in by --scroll-lock-gap while scrolling is locked. */
+    .chat-pane[data-place='corner'] {
+      inset: auto 1.75rem 1.75rem auto;
+      margin-right: var(--scroll-lock-gap, 0px);
+      width: 27.5rem;
+      height: min(42rem, calc(100dvh - 3.5rem));
+    }
+
+    /* --chat-left lines the pane's text up with the ask box's. */
+    .chat-pane[data-place='inline'] {
+      --chat-width: min(37.5rem, calc(100vw - 3rem));
+      inset: 0 auto;
+      left: clamp(1.5rem, var(--chat-left, 50%), calc(100vw - var(--chat-width) - 1.5rem));
+      width: var(--chat-width);
+      height: min(44rem, calc(100dvh - 5rem));
+      margin-block: auto;
+    }
+  }
+
+  /* chat-motion.ts animates from this radius, so the two must match. */
+  .chat-surface {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--page);
+    box-shadow:
+      0 32px 90px -30px rgb(0 0 0 / 0.38),
+      0 10px 30px -18px rgb(0 0 0 / 0.22);
   }
 
   .fade-in {
@@ -272,17 +310,6 @@
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
   }
   to {
     opacity: 1;

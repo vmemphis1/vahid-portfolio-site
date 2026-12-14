@@ -9,7 +9,7 @@ const EXAMPLES = ['What did the volatility study find?', 'Which projects use PyT
 
 /**
  * The home page's inline prompt. While it is empty and unfocused it types out example questions, and the
- * question opens the chat panel. The floating chat button hides while this is on screen.
+ * question opens the chat pane, which grows out of this box. The floating chat button hides while this is on screen.
  */
 export function AskInput() {
   const { ask, setInlineVisible } = useChat();
@@ -62,7 +62,7 @@ export function AskInput() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    ask(value);
+    ask(value, formRef.current);
     setValue('');
   };
 
