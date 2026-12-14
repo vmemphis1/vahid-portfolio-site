@@ -71,7 +71,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       </nav>
 
       <header className="pt-10">
-        <PageTitle>{project.title}</PageTitle>
+        <PageTitle index={1}>{project.title}</PageTitle>
         <p className="rise mt-5 text-[20px] leading-snug text-pretty text-ink-2" style={stagger(2)}>
           {project.tagline}
         </p>
@@ -96,16 +96,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         </ul>
       </header>
 
-      <div className="rise mt-14 space-y-5 text-[19px] leading-[1.65] text-pretty" style={stagger(4)}>
-        {project.summary.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
+      <div className="mt-14 space-y-5 text-[19px] leading-[1.65] text-pretty">
+        {project.summary.map((paragraph, i) => (
+          <p key={paragraph} className="rise" style={stagger(4 + i)}>
+            {paragraph}
+          </p>
         ))}
       </div>
 
       {project.highlights.length > 0 ? (
         <dl className="mt-16 flex flex-wrap gap-x-12 gap-y-8 border-y border-line py-8">
-          {project.highlights.map((h, i) => (
-            <div key={h.label} data-reveal style={stagger(i)} className="flex flex-col-reverse">
+          {project.highlights.map((h) => (
+            <div key={h.label} data-reveal className="flex flex-col-reverse">
               <dt className="mt-2 text-[14px] text-ink-3">{softLabel(h.label)}</dt>
               <dd className="text-[2.4rem] leading-none tracking-[-0.02em] tabular">
                 <CountUp value={h.value} />
@@ -123,7 +125,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           {project.takeaways.map((item, i) => {
             const [leadText, rest] = splitLead(item);
             return (
-              <li key={item} data-reveal style={stagger(i)} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline border-b border-line py-5 text-[17px] leading-[1.6]">
+              <li key={item} data-reveal className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline border-b border-line py-5 text-[17px] leading-[1.6]">
                 <span className="tabular text-[14px] text-ink-3">{String(i + 1).padStart(2, '0')}</span>
                 <p className="text-pretty">
                   <strong className="font-semibold">{leadText}</strong> {rest}
@@ -148,7 +150,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         {project.tech.join(', ')}.
       </p>
 
-      <nav aria-label="More work" className="mt-24 grid grid-cols-2 gap-6">
+      <nav aria-label="More work" data-reveal className="mt-24 grid grid-cols-2 gap-6">
         {previous ? (
           <Link href={`/projects/${previous.slug}`} className="group">
             <span className="block text-[13px] tracking-[0.14em] text-ink-3 uppercase">Previous</span>

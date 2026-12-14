@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { cx, stagger } from './ui';
+import { cx } from './ui';
 import { useCanPreview, WorkPreview } from './work-preview';
 
 export interface WorkItem {
@@ -42,7 +42,7 @@ export function WorkList({ items }: { items: WorkItem[] }) {
             className={cx('border-t border-line transition-opacity duration-500', active !== null && active !== i && 'opacity-35')}
           >
             {/* The reveal sits on a wrapper whose classes React never rewrites, so hover changes cannot undo it. */}
-            <div data-reveal style={stagger(i)}>
+            <div data-reveal>
               <Link
                 href={`/projects/${item.slug}`}
                 onFocus={() => setActive(null)}

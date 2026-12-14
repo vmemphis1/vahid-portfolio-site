@@ -2,55 +2,98 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { INTRO_READY_EVENT } from '@/lib/intro';
 
-/** The beat between the entrance's last item and the first reveal, matching the entrance's own stagger step. */
-const REVEAL_FOLLOW_MS = 80;
+/** The beat between one item and the next as a page rolls in, the same step as the entrance's own stagger. */
+const STEP_MS = 80;
+
+/** How long a number waits for its reveal to begin before counting anyway, in case the reveal never reports it. */
+const COUNT_FALLBACK_MS = 3000;
+
+declare global {
+  interface Window {
+    /** Defined by the inline intro script (lib/intro.ts). Restores the kerning between split letters. */
+    __kernLetters?: (root: ParentNode) => void;
+  }
+}
+
+/** The entrance animations: the `rise` items at the top of a page and the letters of the home page name. */
+const ENTRANCE = new Set(['rise', 'name-letter']);
 
 /**
- * Milliseconds from now until a reveal can start without overtaking the page's entrance, the `rise` items that
- * settle in one after another. It reads their timings from the running animations, so it follows the stylesheet.
+ * Milliseconds from now until a reveal can start without overtaking the page's entrance, the items that settle in
+ * one after another at the top of the page. It reads their timings from the running animations, so it follows the
+ * stylesheet.
  */
 function entranceWait(): number {
   const now = Number(document.timeline.currentTime ?? 0);
   let last = -Infinity;
   for (const animation of document.getAnimations()) {
-    if ((animation as Partial<CSSAnimation>).animationName !== 'rise') continue;
+    if (!ENTRANCE.has((animation as Partial<CSSAnimation>).animationName ?? '')) continue;
+    // An entrance that is off screen, such as when the page opens partway down, is not worth waiting for.
+    const target = (animation.effect as KeyframeEffect | null)?.target;
+    if (target) {
+      const box = target.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) continue;
+    }
     const delay = Number(animation.effect?.getTiming().delay ?? 0);
-    // No start time means it has not begun: it is held for the font or starts on the next frame. A reveal is held
-    // for the same moment, so its remaining wait is the item's whole delay.
+    // No start time means it starts on the next frame, so its remaining wait is its whole delay.
     last = Math.max(last, animation.startTime == null ? delay : Number(animation.startTime) + delay - now);
   }
-  return Math.max(0, last + REVEAL_FOLLOW_MS);
+  return Math.max(0, last + STEP_MS);
+}
+
+const inDocumentOrder = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+
+/** Runs `start` once the opening animation has been released (see lib/intro.ts), straight away if it already has. */
+function whenIntroReady(start: () => void): () => void {
+  if (document.documentElement.classList.contains('intro-ready')) {
+    start();
+    return () => {};
+  }
+  document.addEventListener(INTRO_READY_EVENT, start, { once: true });
+  return () => document.removeEventListener(INTRO_READY_EVENT, start);
 }
 
 /**
- * Marks every [data-reveal] element as it scrolls into view. Runs again after each navigation. A reveal that is on
- * screen while the entrance is still playing waits for it to finish, so content lower down never appears first.
+ * Reveals every [data-reveal] element as it scrolls into view, as one running sequence. Each element takes the next
+ * step, 80 ms after the one before, in the order they sit on the page, and the first waits for the entrance at the
+ * top of the page to play. So a page rolls in from top to bottom however much of it is on screen, and content
+ * scrolled to later carries on the same rhythm. Runs again after each navigation.
  */
 export function RevealObserver() {
   const pathname = usePathname();
   useEffect(() => {
+    window.__kernLetters?.(document);
     const elements = [...document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-in)')];
     if (!('IntersectionObserver' in window)) {
       elements.forEach((el) => el.classList.add('is-in'));
       return;
     }
+    // The moment, on the document timeline, the next reveal may start.
+    let next: number | undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        let wait: number | undefined;
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const el = entry.target as HTMLElement;
-          wait ??= entranceWait();
-          el.style.setProperty('--reveal-wait', `${Math.round(wait)}ms`);
+        const now = Number(document.timeline.currentTime ?? performance.now());
+        const shown = entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target as HTMLElement);
+        if (shown.length === 0) return;
+        next ??= now + entranceWait();
+        for (const el of shown.sort(inDocumentOrder)) {
+          const start = Math.max(now, next);
+          el.style.setProperty('--reveal-wait', `${Math.round(start - now)}ms`);
           el.classList.add('is-in');
           observer.unobserve(el);
+          next = start + STEP_MS;
         }
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
     );
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    // Held until the entrance is released, so the sequence counts from the moment the page starts moving.
+    const stop = whenIntroReady(() => elements.forEach((el) => observer.observe(el)));
+    return () => {
+      stop();
+      observer.disconnect();
+    };
   }, [pathname]);
   return null;
 }
@@ -58,7 +101,7 @@ export function RevealObserver() {
 const NUMBER = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/s;
 
 /**
- * Counts a figure such as "2,480+" or "85.4%" up from zero when it first scrolls into view. The server renders
+ * Counts a figure such as "2,480+" or "85.4%" up from zero when it first shows. The server renders
  * the final value, so readers without scripts, and AI agents, always see the real number.
  */
 export function CountUp({ value, className }: { value: string; className?: string }) {
@@ -91,17 +134,36 @@ export function CountUp({ value, className }: { value: string; className?: strin
     };
 
     setDisplay(format(0));
+    // The number sits inside a reveal, so it counts once that reveal begins to show rather than while it is still
+    // waiting its turn in the sequence and invisible.
+    const host = el.closest<HTMLElement>('[data-reveal]');
+    let fallback = 0;
+    let started = false;
+    const begin = () => {
+      if (started) return;
+      started = true;
+      clearTimeout(fallback);
+      host?.removeEventListener('transitionstart', onShow);
+      run();
+    };
+    const onShow = (event: TransitionEvent) => {
+      if (event.target === host) begin();
+    };
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
-        run();
+        if (!host || (host.classList.contains('is-in') && Number(getComputedStyle(host).opacity) > 0)) return begin();
+        host.addEventListener('transitionstart', onShow);
+        fallback = window.setTimeout(begin, COUNT_FALLBACK_MS);
       },
       { threshold: 0.6 },
     );
     observer.observe(el);
     return () => {
       observer.disconnect();
+      clearTimeout(fallback);
+      host?.removeEventListener('transitionstart', onShow);
       cancelAnimationFrame(frame);
     };
   }, [value]);

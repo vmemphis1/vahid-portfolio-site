@@ -6,7 +6,7 @@ import { getContent } from '@/lib/content';
 import { formatDate, timeAgo } from '@/lib/format';
 import { getGithubActivity } from '@/lib/github';
 import { hostName, ProviderDot, ProviderLabel } from './provider';
-import { cx, ExternalLink, stagger } from './ui';
+import { cx, ExternalLink } from './ui';
 
 /** The project whose page explains how this site itself is built. */
 export const MULTI_CLOUD_SLUG = 'multi-cloud-portfolio';
@@ -103,8 +103,8 @@ export async function MultiCloudDetails() {
           </div>
         </div>
         <dl className="mt-10 grid gap-x-10 sm:grid-cols-2">
-          {flows.map((flow, i) => (
-            <div key={flow.title} data-reveal style={stagger(i % 2)} className="border-t border-line py-4">
+          {flows.map((flow) => (
+            <div key={flow.title} data-reveal className="border-t border-line py-4">
               <dt className="flex items-center gap-2 text-[17px]">
                 <span className="flex items-center gap-1" aria-hidden>
                   {flow.providers.map((id) => (
@@ -186,8 +186,8 @@ export async function MultiCloudDetails() {
 
       <Block id="free-tier" title="Free tier budget">
         <dl className="grid grid-cols-2 gap-y-8 sm:grid-cols-4">
-          {providers.map((provider, i) => (
-            <div key={provider.id} data-reveal style={stagger(i)} className="flex flex-col-reverse justify-end">
+          {providers.map((provider) => (
+            <div key={provider.id} data-reveal className="flex flex-col-reverse justify-end">
               <dt className="mt-2 text-[14px] leading-snug text-ink-3">
                 <ProviderLabel id={provider.id} className="text-ink-2" />
                 <span className="mt-0.5 block pl-[18px] text-[13px]">{limitOutcome[provider.id]}</span>
