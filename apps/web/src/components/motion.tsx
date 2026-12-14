@@ -3,7 +3,30 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-/** Marks every [data-reveal] element as it scrolls into view. Runs again after each navigation. */
+/** The beat between the entrance's last item and the first reveal, matching the entrance's own stagger step. */
+const REVEAL_FOLLOW_MS = 80;
+
+/**
+ * Milliseconds from now until a reveal can start without overtaking the page's entrance, the `rise` items that
+ * settle in one after another. It reads their timings from the running animations, so it follows the stylesheet.
+ */
+function entranceWait(): number {
+  const now = Number(document.timeline.currentTime ?? 0);
+  let last = -Infinity;
+  for (const animation of document.getAnimations()) {
+    if ((animation as Partial<CSSAnimation>).animationName !== 'rise') continue;
+    const delay = Number(animation.effect?.getTiming().delay ?? 0);
+    // No start time means it has not begun: it is held for the font or starts on the next frame. A reveal is held
+    // for the same moment, so its remaining wait is the item's whole delay.
+    last = Math.max(last, animation.startTime == null ? delay : Number(animation.startTime) + delay - now);
+  }
+  return Math.max(0, last + REVEAL_FOLLOW_MS);
+}
+
+/**
+ * Marks every [data-reveal] element as it scrolls into view. Runs again after each navigation. A reveal that is on
+ * screen while the entrance is still playing waits for it to finish, so content lower down never appears first.
+ */
 export function RevealObserver() {
   const pathname = usePathname();
   useEffect(() => {
@@ -14,10 +37,14 @@ export function RevealObserver() {
     }
     const observer = new IntersectionObserver(
       (entries) => {
+        let wait: number | undefined;
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          entry.target.classList.add('is-in');
-          observer.unobserve(entry.target);
+          const el = entry.target as HTMLElement;
+          wait ??= entranceWait();
+          el.style.setProperty('--reveal-wait', `${Math.round(wait)}ms`);
+          el.classList.add('is-in');
+          observer.unobserve(el);
         }
       },
       { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },

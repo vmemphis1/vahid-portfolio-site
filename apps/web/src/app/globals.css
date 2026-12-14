@@ -182,7 +182,8 @@
     transition:
       opacity 0.9s var(--ease-out),
       transform 0.9s var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 70ms);
+    /* --reveal-wait holds a reveal back until the entrance has played. RevealObserver sets it. */
+    transition-delay: calc(var(--reveal-wait, 0ms) + var(--i, 0) * 70ms);
   }
 
   /* Waits for the opening animation too, so nothing below the fold fades in ahead of the headline. */
