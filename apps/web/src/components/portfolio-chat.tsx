@@ -26,9 +26,9 @@ import {
 } from '@/lib/chat-client';
 import { config } from '@/lib/config';
 import { ChatMarkdown } from './chat-markdown';
-import { closePane, CONTENT_IN_MS, openPane, type PaneParts } from './chat-motion';
+import { closePane, openPane, slideIn, type PaneParts } from './chat-motion';
 import { Alert, ArrowUp, Close, RotateCcw, StopSquare } from './icons';
-import { cx, delay } from './ui';
+import { cx } from './ui';
 import { useVisitorPass } from './visitor-pass';
 
 interface UiMessage extends ChatMessage {
@@ -97,6 +97,8 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Set when the conversation is cleared, so the starter questions slide back in once they are on screen.
+  const restartRef = useRef(false);
   const statusRef = useRef<Promise<ChatStatusInfo> | null>(null);
 
   const starters = useMemo(() => starterPromptsFor(pathname, knowledge), [pathname, knowledge]);
@@ -147,8 +149,11 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
     const pieces = parts();
     if (!open || !pieces) return;
     const animations = openPane(pieces, originRef.current, originRef.current === launcherRef.current);
-    return () => animations.forEach((a) => a.cancel());
-    // Only when the pane opens. Closing takes over from these animations itself.
+    return () => {
+      // Closing takes over from these animations itself.
+      if (phaseRef.current !== 'closing') animations.forEach((a) => a.cancel());
+    };
+    // Only when the pane opens.
   }, [open]);
 
   // Once the button has been styled as shown, without a transition, its fade can come back for next time.
@@ -216,11 +221,18 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
 
   const clearConversation = useCallback(() => {
     stopStreaming();
+    restartRef.current = true;
     setMessages([]);
     setInput('');
     setError(null);
     inputRef.current?.focus();
   }, [stopStreaming]);
+
+  useLayoutEffect(() => {
+    if (!restartRef.current || messages.length > 0) return;
+    restartRef.current = false;
+    if (scrollRef.current) slideIn([...scrollRef.current.querySelectorAll<HTMLElement>('[data-starter]')], 60);
+  }, [messages.length]);
 
   const submitQuestion = useCallback(
     async (rawText: string) => {
@@ -360,20 +372,23 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
           >
             <div ref={surfaceRef} aria-hidden className="chat-surface" />
             <div ref={contentRef} className="relative flex min-h-0 flex-1 flex-col">
-              <header className="flex items-center justify-between px-6 pt-5 pb-3">
+              <header data-pane-part className="flex items-center justify-between px-6 pt-5 pb-3">
                 <span className="text-[15px] text-ink-3">Ask</span>
                 <div className="flex items-center gap-1">
-                  {messages.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={clearConversation}
-                      aria-label="Start again"
-                      title="Start again"
-                      className="inline-flex size-8 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-sunken hover:text-ink"
-                    >
-                      <RotateCcw size={15} />
-                    </button>
-                  ) : null}
+                  {/* Kept in place while hidden, so it can turn in and out of view as a conversation starts and ends. */}
+                  <button
+                    type="button"
+                    onClick={clearConversation}
+                    aria-label="Start again"
+                    title="Start again"
+                    inert={messages.length === 0}
+                    className={cx(
+                      'inline-flex size-8 items-center justify-center rounded-full text-ink-3 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-rotate-360 hover:bg-sunken hover:text-ink',
+                      messages.length > 0 ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-75 opacity-0',
+                    )}
+                  >
+                    <RotateCcw size={15} />
+                  </button>
                   <button
                     type="button"
                     onClick={() => close()}
@@ -386,11 +401,11 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
                 </div>
               </header>
 
-              <div ref={scrollRef} role="log" aria-live="polite" className="flex-1 overflow-y-auto px-6 pb-6">
+              <div ref={scrollRef} data-pane-part role="log" aria-live="polite" className="flex-1 overflow-y-auto px-6 pb-6">
                 {messages.length === 0 ? (
                   <ul className="mt-6">
-                    {starters.map((prompt, i) => (
-                      <li key={prompt} className="rise border-t border-line last:border-b" style={delay(CONTENT_IN_MS + (i + 1) * 70)}>
+                    {starters.map((prompt) => (
+                      <li key={prompt} data-starter className="border-t border-line last:border-b">
                         <button
                           type="button"
                           onClick={() => void submitQuestion(prompt)}
@@ -438,7 +453,7 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
                 ) : null}
               </div>
 
-              <form onSubmit={onSubmit} className="px-6 pt-2 pb-6">
+              <form data-pane-part onSubmit={onSubmit} className="px-6 pt-2 pb-6">
                 <div className="flex items-end gap-2 border-b border-line-strong pb-2 transition-colors focus-within:border-ink">
                   <textarea
                     ref={inputRef}

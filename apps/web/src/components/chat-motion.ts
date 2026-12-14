@@ -1,9 +1,12 @@
 /**
  * The chat pane's opening and closing. The pane's surface grows out of whatever opened it, the home page ask box or
  * the floating Ask button, like a soft blob. Its height and width follow separate springs, so it stretches one way
- * before the other and wobbles a little as it settles, and its corners swell rounder mid-flight. The surface is an
- * empty layer behind the conversation, so the conversation never reflows while it moves. The conversation fades in
- * once the surface has nearly reached its size, and on closing the surface shrinks back into where it came from.
+ * before the other, and its corners swell rounder mid-flight. It settles straight into place, without overshooting.
+ * The surface is an empty layer behind the conversation, so the conversation never reflows while it moves. Once the
+ * pane opens from the Ask button, the conversation rides along with the surface's left edge, so it slides in from
+ * right to left as the surface widens, showing only what the surface has grown over. Opened from anywhere else, it
+ * slides up into place one part after another, from the top down, once the surface has nearly reached its size. On
+ * closing the surface shrinks back into where it came from.
  */
 
 /** The parts of the pane that move. */
@@ -43,10 +46,21 @@ interface Motion {
 const PANE_RADIUS = 22;
 const FRAME_S = 1 / 60;
 const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+/** The beat between one part of the conversation and the next as they slide in. */
+const PART_STEP_MS = 70;
 
-/** A damped spring from 0 to 1. `frequency` is in hertz. A `damping` below 1 lets it overshoot and settle back. */
+/**
+ * A damped spring from 0 to 1. `frequency` is in hertz. A `damping` of 1 arrives as fast as it can without passing
+ * its target. Below 1 it overshoots and settles back.
+ */
 function spring(frequency: number, damping: number, delay = 0): (t: number) => number {
   const natural = 2 * Math.PI * frequency;
+  if (damping >= 1) {
+    return (t) => {
+      const s = t - delay;
+      return s <= 0 ? 0 : 1 - Math.exp(-natural * s) * (1 + natural * s);
+    };
+  }
   const decay = damping * natural;
   const ringing = natural * Math.sqrt(1 - damping * damping);
   return (t) => {
@@ -55,15 +69,15 @@ function spring(frequency: number, damping: number, delay = 0): (t: number) => n
   };
 }
 
-/** Opening stretches out along its height first, then widens, overshooting a touch on both. */
-const OPEN: Motion = { y: spring(2.1, 0.66), x: spring(1.7, 0.6, 0.04), duration: 0.85, swell: 36, squash: 0.14 };
+/** Opening stretches out along its height first, then widens, and both settle without going past their size. */
+const OPEN: Motion = { y: spring(2.6, 1), x: spring(2.1, 1, 0.04), duration: 0.75, swell: 36, squash: 0.12 };
 /** Closing draws in its width first, then drops back into place, without a bounce. */
 const CLOSE: Motion = { x: spring(3.4, 0.92), y: spring(3, 0.92, 0.03), duration: 0.36, swell: 0, squash: 0 };
 
-/** Milliseconds after opening starts when the conversation begins to fade in: once the surface is 85% grown. */
+/** Milliseconds after opening starts when the conversation begins to slide in: once the surface is 90% grown. */
 export const CONTENT_IN_MS = (() => {
   let t = 0;
-  while (t < OPEN.duration && (OPEN.x(t) < 0.85 || OPEN.y(t) < 0.85)) t += FRAME_S;
+  while (t < OPEN.duration && (OPEN.x(t) < 0.9 || OPEN.y(t) < 0.9)) t += FRAME_S;
   return Math.round(t * 1000);
 })();
 
@@ -78,40 +92,91 @@ function speed(progress: (t: number) => number, duration: number): (t: number) =
   return (t) => (fastest ? Math.max(-1, Math.min(1, at(t) / fastest)) : 0);
 }
 
-/** One keyframe per display frame, from the springs, for the surface's position, size and corners. */
-function frames(from: Box, to: Box, motion: Motion): Keyframe[] {
+/**
+ * The point along one side that stays still as a box grows from one size to another, as a fraction of its length.
+ * Growing out of the Ask button, which sits in the pane's corner, that is the corner's edge.
+ */
+function stillPoint(fromStart: number, fromSize: number, toStart: number, toSize: number): number {
+  if (Math.abs(toSize - fromSize) < 1) return 0.5;
+  return Math.min(1, Math.max(0, (fromStart - toStart) / (toSize - fromSize)));
+}
+
+/** The surface's position, size and corners at each display frame, from the springs. */
+function path(from: Box, to: Box, motion: Motion): Box[] {
   const steps = Math.max(2, Math.round(motion.duration / FRAME_S));
   const vx = speed(motion.x, motion.duration);
   const vy = speed(motion.y, motion.duration);
-  const out: Keyframe[] = [];
+  const anchorX = stillPoint(from.left, from.width, to.left, to.width);
+  const anchorY = stillPoint(from.top, from.height, to.top, to.height);
+  const out: Box[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = (i / steps) * motion.duration;
     const last = i === steps;
     const sx = last ? 1 : motion.x(t);
     const sy = last ? 1 : motion.y(t);
-    // Moving fast up or down draws it in across, and moving fast sideways draws it in along, about its middle. As
-    // a spring swings back the other way the shape bulges out instead.
+    // Moving fast up or down draws it in across, and moving fast sideways draws it in along, like jelly. It draws in
+    // towards the point that stays still as it grows, so the edges beside whatever opened it hold their place.
     const thinX = last ? 1 : 1 - motion.squash * vy(t);
     const thinY = last ? 1 : 1 - motion.squash * vx(t);
-    const middleX = mix(from.left + from.width / 2, to.left + to.width / 2, sx);
-    const middleY = mix(from.top + from.height / 2, to.top + to.height / 2, sy);
-    const width = Math.max(0, mix(from.width, to.width, sx) * thinX);
-    const height = Math.max(0, mix(from.height, to.height, sy) * thinY);
-    const left = middleX - width / 2;
-    const top = middleY - height / 2;
+    const fullWidth = mix(from.width, to.width, sx);
+    const fullHeight = mix(from.height, to.height, sy);
+    const width = Math.max(0, fullWidth * thinX);
+    const height = Math.max(0, fullHeight * thinY);
+    const left = mix(from.left, to.left, sx) + (fullWidth - width) * anchorX;
+    const top = mix(from.top, to.top, sy) + (fullHeight - height) * anchorY;
     const swell = motion.swell * Math.sin(Math.PI * Math.min(1, t / (motion.duration * 0.6)));
     const corner = mix(from.radius, to.radius, Math.min(1, Math.max(0, Math.min(sx, sy)))) + swell;
-    out.push({
-      offset: i / steps,
-      left: px(left),
-      top: px(top),
-      width: px(width),
-      height: px(height),
-      borderRadius: px(Math.min(corner, width / 2, height / 2)),
-    });
+    out.push({ left, top, width, height, radius: corner });
   }
-  return out;
+  return settle(out, to);
 }
+
+/**
+ * Keeps each edge moving only towards where it ends up, never past it and never back, so the shape never bounces
+ * out and back in. Drawing in, the squash then holds an edge back for a moment rather than pulling it inwards.
+ */
+function settle(boxes: Box[], to: Box): Box[] {
+  const edges = (b: Box) => [b.left, b.top, b.left + b.width, b.top + b.height];
+  const first = edges(boxes[0]!);
+  const end = edges(to);
+  let previous = first;
+  return boxes.map((box, i) => {
+    const now = edges(box).map((value, e) => {
+      if (i === 0) return value;
+      const way = Math.sign(end[e]! - first[e]!);
+      if (way === 0) return first[e]!;
+      const onward = way > 0 ? Math.max(value, previous[e]!) : Math.min(value, previous[e]!);
+      return way > 0 ? Math.min(onward, end[e]!) : Math.max(onward, end[e]!);
+    });
+    previous = now;
+    const [left, top, right, bottom] = now as [number, number, number, number];
+    const width = right - left;
+    const height = bottom - top;
+    return { left, top, width, height, radius: Math.min(box.radius, width / 2, height / 2) };
+  });
+}
+
+/** Keyframes for the surface along a path. */
+const surfaceFrames = (boxes: Box[]): Keyframe[] =>
+  boxes.map((b, i) => ({
+    offset: i / (boxes.length - 1),
+    left: px(b.left),
+    top: px(b.top),
+    width: px(b.width),
+    height: px(b.height),
+    borderRadius: px(b.radius),
+  }));
+
+/**
+ * Keyframes that carry the conversation along with the surface's left edge, cut to the surface's shape so nothing
+ * shows outside it. The conversation is laid out at the pane's resting size, so it slides sideways without reflowing.
+ */
+const carriedFrames = (boxes: Box[], rest: DOMRect): Keyframe[] =>
+  boxes.map((b, i) => ({
+    offset: i / (boxes.length - 1),
+    transform: `translateX(${px(b.left)})`,
+    clipPath: `inset(${px(b.top)} ${px(rest.width - b.width)} ${px(rest.height - b.top - b.height)} 0 round ${px(b.radius)})`,
+  }));
 
 /** Where an element sits relative to the pane's resting place, or null when it is gone or off screen. */
 function boxOf(el: Element | null, rest: DOMRect): Box | null {
@@ -135,6 +200,22 @@ const centreBox = (rest: DOMRect): Box => ({
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** The parts of the conversation that slide in one after another, marked `data-pane-part`, from the top down. */
+const paneParts = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('[data-pane-part]')];
+
+/** Slides each part up into place, one after another from the top down, starting `wait` milliseconds from now. */
+export function slideIn(parts: HTMLElement[], wait = 0): Animation[] {
+  if (reducedMotion()) return [];
+  return parts.map((part, i) =>
+    part.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], {
+      duration: 700,
+      delay: wait + i * PART_STEP_MS,
+      easing: EASE_OUT,
+      fill: 'backwards',
+    }),
+  );
+}
+
 /**
  * Plays the opening. `origin` is what opened the pane. When `seamless`, it looks like the surface already, as the Ask
  * button does, so it is swapped for the surface at once. Anything else fades over in the first few frames.
@@ -145,17 +226,24 @@ export function openPane({ pane, surface, content, backdrop }: PaneParts, origin
   }
   const rest = pane.getBoundingClientRect();
   const from = boxOf(origin, rest);
+  const boxes = path(from ?? centreBox(rest), restBox(rest), OPEN);
+  const duration = OPEN.duration * 1000;
   const animations = [
-    surface.animate(frames(from ?? centreBox(rest), restBox(rest), OPEN), { duration: OPEN.duration * 1000, easing: 'linear' }),
-    content.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], {
-      duration: 450,
-      delay: CONTENT_IN_MS,
-      easing: EASE_OUT,
-      fill: 'backwards',
-    }),
+    surface.animate(surfaceFrames(boxes), { duration, easing: 'linear' }),
     backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out', fill: 'backwards' }),
   ];
-  if (!seamless || !from) animations.push(surface.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, easing: 'linear', fill: 'backwards' }));
+  if (seamless && from) {
+    // Out of the Ask button: the conversation slides in from the right with the surface, fading up as it starts.
+    animations.push(
+      content.animate(carriedFrames(boxes, rest), { duration, easing: 'linear' }),
+      content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 40, easing: 'ease-out', fill: 'backwards' }),
+    );
+  } else {
+    animations.push(
+      ...slideIn(paneParts(content), CONTENT_IN_MS),
+      surface.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, easing: 'linear', fill: 'backwards' }),
+    );
+  }
   return animations;
 }
 
@@ -170,17 +258,22 @@ export async function closePane({ pane, surface, content, backdrop }: PaneParts,
   const corner = Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius) || PANE_RADIUS;
   const opacity = (el: HTMLElement) => Number(getComputedStyle(el).opacity);
   const start = { content: opacity(content), backdrop: opacity(backdrop), surface: opacity(surface) };
+  // Where the conversation is partway through sliding in, it fades out there rather than jumping into place.
+  const { transform, clipPath } = getComputedStyle(content);
+  const held = { transform, clipPath };
   for (const el of [surface, content, backdrop]) el.getAnimations().forEach((a) => a.cancel());
+  // Parts still sliding in hold where they are while the conversation fades out.
+  content.getAnimations({ subtree: true }).forEach((a) => a.pause());
 
   const target = reducedMotion() ? null : boxOf(origin, rest);
   const duration = reducedMotion() ? 140 : target ? CLOSE.duration * 1000 : 220;
   const animations = [
-    content.animate([{ opacity: start.content }, { opacity: 0 }], { duration: Math.min(90, duration), easing: 'ease-out', fill: 'forwards' }),
+    content.animate([{ ...held, opacity: start.content }, { ...held, opacity: 0 }], { duration: Math.min(90, duration), easing: 'ease-out', fill: 'forwards' }),
     backdrop.animate([{ opacity: start.backdrop }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' }),
   ];
   if (target) {
     const from = { left: now.left - rest.left, top: now.top - rest.top, width: now.width, height: now.height, radius: corner };
-    animations.push(surface.animate(frames(from, target, CLOSE), { duration, easing: 'linear', fill: 'forwards' }));
+    animations.push(surface.animate(surfaceFrames(path(from, target, CLOSE)), { duration, easing: 'linear', fill: 'forwards' }));
     if (!seamless) {
       animations.push(
         surface.animate([{ opacity: start.surface }, { opacity: 0 }], { duration: duration * 0.45, delay: duration * 0.55, easing: 'linear', fill: 'forwards' }),

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { config } from '@/lib/config';
-import { cx, stagger } from './ui';
+import { cx, delay } from './ui';
 import { useVisitorPass } from './visitor-pass';
 
 /** The same limits are enforced by the Lambda function. */
@@ -19,10 +19,10 @@ class SendError extends Error {
   }
 }
 
-/** A labelled input with an underline that draws across on focus. `at` is its position in the page's entrance. */
+/** A labelled input with an underline that draws across on focus. `at` is when it rolls in, in milliseconds. */
 function Field({ label, at, children }: { label: string; at: number; children: ReactNode }) {
   return (
-    <label className="rise group relative block" style={stagger(at)}>
+    <label className="rise group relative block" style={delay(at)}>
       <span className="block font-sans text-[13px] text-ink-3 transition-colors group-focus-within:text-ink">{label}</span>
       {children}
       <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-line-strong" />
@@ -38,9 +38,9 @@ const input = 'block w-full bg-transparent pt-1.5 pb-2.5 text-[19px] text-ink fo
 
 /**
  * The contact form. Its fields and button roll in one after another as part of the page's entrance, starting at
- * position `from`.
+ * `start` milliseconds. Fields side by side arrive together, so the form fills in from the top down.
  */
-export function ContactForm({ from = 0 }: { from?: number }) {
+export function ContactForm({ start = 60 }: { start?: number }) {
   const { ensure, invalidate } = useVisitorPass();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
 
@@ -103,14 +103,14 @@ export function ContactForm({ from = 0 }: { from?: number }) {
   return (
     <form onSubmit={onSubmit} className="space-y-9">
       <div className="grid gap-9 sm:grid-cols-2 sm:gap-8">
-        <Field label="Name" at={from}>
+        <Field label="Name" at={start}>
           <input name="name" type="text" required maxLength={LIMITS.name} autoComplete="name" disabled={sending} className={input} />
         </Field>
-        <Field label="Email" at={from + 1}>
+        <Field label="Email" at={start}>
           <input name="email" type="email" required maxLength={LIMITS.email} autoComplete="email" disabled={sending} className={input} />
         </Field>
       </div>
-      <Field label="Message" at={from + 2}>
+      <Field label="Message" at={start + 80}>
         <textarea name="message" required rows={5} maxLength={LIMITS.message} disabled={sending} className={cx(input, 'resize-none leading-relaxed')} />
       </Field>
 
@@ -131,7 +131,7 @@ export function ContactForm({ from = 0 }: { from?: number }) {
       <button
         type="submit"
         disabled={sending}
-        style={stagger(from + 3)}
+        style={delay(start + 160)}
         className="rise group inline-flex items-center gap-3 rounded-full bg-ink py-3 pr-5 pl-6 text-[16px] text-page transition-all duration-300 hover:gap-4 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
       >
         {sending ? 'Sending' : 'Send'}
