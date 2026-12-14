@@ -62,8 +62,9 @@ Supabase project from pausing after a week.
 Pages are never gated, so search engines and AI agents that open a link (for example from a resume) can read
 everything. Only the chat and the contact form need proof of a person.
 
-Shortly after the first page loads, the browser runs one Turnstile check in the background with the `visit`
-action. It is invisible unless Cloudflare wants an interaction. The browser posts the token to the Worker's
+A few seconds after the first page loads, once the opening animation has played, the browser runs one Turnstile
+check in the background with the `visit` action. If a visitor opens the chat or the contact form before then,
+the check runs straight away instead. It is invisible unless Cloudflare wants an interaction. The browser posts the token to the Worker's
 `POST /pass`, which verifies it with Cloudflare and returns a pass that lasts 12 hours:
 `v1.<expiry>.<nonce>.<HMAC-SHA256 signature>`. The browser keeps it in local storage and sends it with every
 chat and contact request. A refused pass is forgotten and the check runs once more.
