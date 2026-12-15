@@ -157,10 +157,13 @@ Add these environment variables in the Vercel project, then redeploy. Values tha
 - Project pages show screenshots served by the Worker and recent GitHub activity.
 - Editing a project title in the Supabase table editor changes the site within a few seconds.
 - A test message from the **Contact** page arrives by email.
+- `https://<site>/<key>.txt` shows the IndexNow key, and the **IndexNow** workflow in GitHub Actions turns
+  green after the next production deploy. Run it by hand from the Actions tab at any time. Set the repository
+  variable `SITE_URL` if the site is not on `https://vahidteunisse.com`.
 
 ## Moving to a custom domain
 
-The site address is stored in five places. Update all of them when the domain changes, or the chat and
+The site address is stored in six places. Update all of them when the domain changes, or the chat and
 contact form stop working on the new address.
 
 | Where | Setting | Value |
@@ -170,6 +173,7 @@ contact form stop working on the new address.
 | Worker `wrangler.jsonc` | `ALLOWED_ORIGINS` and `SITE_URL`, then deploy | Each address visitors can use, and the one that serves the site directly |
 | AWS | `allowedOrigins` in `infra/aws/cdk.json`, then deploy | Each address visitors can use |
 | Supabase Vault | `site_url` | The address that serves the site directly |
+| GitHub | Repository variable `SITE_URL` | The address IndexNow submits after each deploy |
 
 `SITE_URL` and `site_url` carry a refresh token, which is dropped when a request is redirected to another
 host. Use the domain that Vercel serves the site on, not one that redirects to it. To change the Vault

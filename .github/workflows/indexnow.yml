@@ -1,0 +1,38 @@
+name: IndexNow
+
+# Vercel reports each deploy as a commit status named "Vercel". When a deploy of a commit on main succeeds,
+# the new pages are live, so tell IndexNow search engines to recrawl them.
+# Content edits made in Supabase are submitted by /api/revalidate instead.
+on:
+  status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    name: Submit the sitemap to IndexNow
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' &&
+       contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://vahidteunisse.com' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # The Vercel status can arrive a moment before the CDN serves the new build, so retry briefly.
+      - run: |
+          for attempt in 1 2 3; do
+            node scripts/submit-indexnow.mjs "$SITE_URL" && exit 0
+            sleep 30
+          done
+          exit 1
