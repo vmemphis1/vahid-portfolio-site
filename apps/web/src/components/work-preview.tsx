@@ -114,9 +114,11 @@ export function WorkPreview({
       }}
     >
       <div
+        // Once shown it has no filter at all, rather than a zero blur, which would still run every frame of the
+        // slideshow through a filter.
         className={cx(
           'transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
-          visible ? 'translate-x-0 opacity-100 blur-[0px]' : '-translate-x-3 opacity-0 blur-[3px]',
+          visible ? 'translate-x-0 opacity-100 filter-none' : '-translate-x-3 opacity-0 blur-[3px]',
         )}
       >
         <div className="relative aspect-[16/10] overflow-hidden border border-line bg-sunken shadow-[0_28px_70px_-28px_rgba(0,0,0,0.4)]">
@@ -148,14 +150,15 @@ export function WorkPreview({
             {images.map((image, i) => (
               <span key={image.src} className="h-[2px] flex-1 overflow-hidden rounded-full bg-line">
                 {i === index ? (
-                  // Remounted for every slide, so the fill restarts. It waits for the screenshot to load.
+                  // Remounted for every slide, so the fill restarts. It waits for the screenshot to load, and holds
+                  // while the slideshow is hidden, so it does not go on changing slides out of sight.
                   <span
                     key={`${shown?.slug}-${count}`}
                     onAnimationEnd={advance}
                     className="block h-full origin-left bg-ink-3"
                     style={{
                       animation: `preview-fill ${SLIDE_MS}ms linear forwards`,
-                      animationPlayState: current && loaded.has(current.src) ? 'running' : 'paused',
+                      animationPlayState: visible && current && loaded.has(current.src) ? 'running' : 'paused',
                     }}
                   />
                 ) : (

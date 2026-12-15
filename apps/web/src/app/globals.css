@@ -216,6 +216,17 @@
     animation-delay: var(--reveal-wait, 0ms);
   }
 
+  /* A reveal that holds others, such as a section, brings only its own content into focus. Blurring it whole would
+     blur a large area, and everything inside it a second time, on every frame. */
+  .js.intro-ready [data-reveal].is-in:has([data-reveal]) {
+    animation: none;
+  }
+
+  .js.intro-ready [data-reveal].is-in:has([data-reveal]) > :not([data-reveal], :has([data-reveal])) {
+    animation: focus-in 0.75s var(--ease-out) backwards;
+    animation-delay: var(--reveal-wait, 0ms);
+  }
+
   .page-enter {
     animation: page-enter 0.7s var(--ease-out) both;
   }

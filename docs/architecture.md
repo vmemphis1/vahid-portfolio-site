@@ -84,7 +84,9 @@ everything. Only the chat and the contact form need proof of a person.
 
 A few seconds after the first page loads, once the opening animation has played, the browser runs one Turnstile
 check in the background with the `visit` action. If a visitor opens the chat or the contact form before then,
-the check runs straight away instead. It is invisible unless Cloudflare wants an interaction. The browser posts the token to the Worker's
+the check runs straight away instead. Safari, browsers on iOS and most on Android run Turnstile's frame on the
+page's own main thread, where its challenge stalls scrolling and animation for a second or more, so there the
+check waits until the first chat or contact message needs it. It is invisible unless Cloudflare wants an interaction. The browser posts the token to the Worker's
 `POST /pass`, which verifies it with Cloudflare and returns a pass that lasts 12 hours:
 `v1.<expiry>.<nonce>.<HMAC-SHA256 signature>`. The browser keeps it in local storage and sends it with every
 chat and contact request. A refused pass is forgotten and the check runs once more.

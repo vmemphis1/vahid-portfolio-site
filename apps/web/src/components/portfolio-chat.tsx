@@ -349,7 +349,13 @@ export function ChatProvider({ knowledge, children }: { knowledge: ChatKnowledge
         )}
       >
         <span aria-hidden className="relative flex size-2">
-          <span className="absolute inset-0 animate-ping rounded-full bg-ink/40 [animation-duration:2.4s]" />
+          {/* Held while the button is hidden, so it does not animate out of sight. */}
+          <span
+            className={cx(
+              'absolute inset-0 animate-ping rounded-full bg-ink/40 [animation-duration:2.4s]',
+              !showLauncher && '[animation-play-state:paused]',
+            )}
+          />
           <span className="relative size-2 rounded-full bg-ink" />
         </span>
         Ask

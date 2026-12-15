@@ -5,9 +5,10 @@ import { config, passEnabled } from '@/lib/config';
 import { cx } from './ui';
 
 /**
- * One Turnstile check per visit. It runs in the background a few seconds after the first page loads and is usually
- * invisible. The Worker swaps the token for a signed pass that lasts 12 hours, and both the chat and the contact
- * form send that pass instead of running checks of their own. Pages are never gated, so search engines and AI
+ * One Turnstile check per visit. It runs in the background a few seconds after the first page loads, or in browsers
+ * where that would stall the page, when the chat or contact form first needs it. It is usually invisible. The Worker
+ * swaps the token for a signed pass that lasts 12 hours, and both the chat and the contact form send that pass
+ * instead of running checks of their own. Pages are never gated, so search engines and AI
  * agents that open a link can read everything.
  */
 
@@ -32,6 +33,16 @@ const SETTLE_MS = 3000;
 interface StoredPass {
   pass: string;
   expiresAt: number;
+}
+
+/**
+ * Whether the browser runs a cross-origin frame, such as Turnstile's, in a process of its own. Desktop Chrome, Edge
+ * and Firefox do. Safari, every browser on iOS and most on Android run it on the page's own main thread, where the
+ * challenge's scripts stall scrolling, hovering and animation for a second or more.
+ */
+function framesRunApart(): boolean {
+  const agent = navigator.userAgent;
+  return !/Android|iPhone|iPad|iPod|Mobile/.test(agent) && /(Chrome|Firefox)\//.test(agent);
 }
 
 function readStored(): StoredPass | null {
@@ -142,9 +153,10 @@ export function VisitorPassProvider({ children }: { children: ReactNode }) {
 
   // The one check on entry. It waits until the page has loaded and the opening animation has played, because the
   // Turnstile script and its challenge would otherwise compete with the animation for the main thread. The chat and
-  // contact form still run it straight away if a visitor uses them first.
+  // contact form still run it straight away if a visitor uses them first. Where the check would share the page's main
+  // thread, it waits for them to ask for it instead, so it never stutters the page while someone reads or scrolls.
   useEffect(() => {
-    if (!passEnabled || readStored()) return;
+    if (!passEnabled || readStored() || !framesRunApart()) return;
     const start = () => void ensure();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let idle: number | undefined;

@@ -17,11 +17,16 @@ export function AskInput() {
   const [value, setValue] = useState('');
   const [focused, setFocused] = useState(false);
   const [hint, setHint] = useState(IDLE);
+  const [onScreen, setOnScreen] = useState(true);
 
   useEffect(() => {
     const el = formRef.current;
     if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setInlineVisible(Boolean(entry?.isIntersecting)));
+    const observer = new IntersectionObserver(([entry]) => {
+      const visible = Boolean(entry?.isIntersecting);
+      setOnScreen(visible);
+      setInlineVisible(visible);
+    });
     observer.observe(el);
     return () => {
       observer.disconnect();
@@ -29,9 +34,10 @@ export function AskInput() {
     };
   }, [setInlineVisible]);
 
-  // Types each example, holds it, then erases it, after a quiet pause on the default text.
+  // Types each example, holds it, then erases it, after a quiet pause on the default text. Only while on screen, so it
+  // does not keep redrawing the page while someone reads further down.
   useEffect(() => {
-    if (focused || value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (focused || value || !onScreen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setHint(IDLE);
       return;
     }
@@ -58,7 +64,7 @@ export function AskInput() {
       cancelled = true;
       timers.forEach(clearTimeout);
     };
-  }, [focused, value]);
+  }, [focused, value, onScreen]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
