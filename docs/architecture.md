@@ -14,6 +14,26 @@ Every page is generated ahead of time and cached on Vercel's CDN. Data fetches c
 - **Given up:** a change made outside Supabase, such as a new GitHub commit, can take up to six hours to
   appear, because that is how often the Worker refreshes GitHub data.
 
+## Search engines: IndexNow
+
+Bing, Yandex, Seznam, Naver and the other IndexNow engines are told about changed pages straight away
+instead of finding them on their next crawl. Google does not take part and still reads `sitemap.xml`.
+
+- After each production deploy, the `IndexNow` workflow submits every URL in the live sitemap. It runs when
+  Vercel marks a commit on `main` as deployed, and checks that the new build serves the key file first.
+- After a content edit in Supabase, `/api/revalidate` submits the sitemap once the response has been sent.
+  The Worker's six-hourly GitHub refresh is not a content change and submits nothing.
+- Previews, local builds and `*.vercel.app` addresses never submit.
+
+The key is public by design. Engines confirm ownership by fetching `/<key>.txt`, a static file in
+`apps/web/public`. To rotate it, rename that file and change `INDEXNOW_KEY` in `apps/web/src/lib/indexnow.ts`
+together. A test fails if they differ.
+
+- **Gained:** new and edited projects can appear in Bing-powered search, including ChatGPT search and
+  DuckDuckGo, within hours rather than days.
+- **Given up:** every deploy resubmits the whole sitemap, even when only styling changed. With about a dozen
+  URLs this stays far below what the engines treat as abuse.
+
 ## Content: Supabase with a bundled fallback
 
 Supabase is the source of truth once connected, and its table editor works as a free CMS. The same content

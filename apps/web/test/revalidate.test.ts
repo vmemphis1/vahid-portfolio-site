@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const revalidateTag = vi.fn();
 vi.mock('next/cache', () => ({ revalidateTag }));
+const after = vi.fn();
+vi.mock('next/server', () => ({ after }));
+const submitToIndexNow = vi.fn();
+const indexNowEnabled = vi.fn(() => false);
+vi.mock('@/lib/indexnow', () => ({ submitToIndexNow, indexNowEnabled }));
+vi.mock('@/app/sitemap', () => ({ default: async () => [{ url: 'https://example.com' }, { url: 'https://example.com/projects' }] }));
 
 const { POST } = await import('@/app/api/revalidate/route');
 
@@ -20,6 +26,9 @@ const call = (body: unknown, token?: string) =>
 describe('POST /api/revalidate', () => {
   beforeEach(() => {
     revalidateTag.mockClear();
+    after.mockClear();
+    submitToIndexNow.mockClear();
+    indexNowEnabled.mockReturnValue(false);
     vi.stubEnv('REVALIDATE_SECRET', 'correct-horse-battery-staple');
     vi.stubEnv('REVALIDATE_TOKEN_HASHES', '');
   });
@@ -72,5 +81,22 @@ describe('POST /api/revalidate', () => {
   it('defaults to the content tag', async () => {
     await call({}, 'correct-horse-battery-staple');
     expect(revalidateTag).toHaveBeenCalledWith('content', { expire: 0 });
+  });
+
+  it('submits the sitemap to IndexNow after a content change in production', async () => {
+    indexNowEnabled.mockReturnValue(true);
+    await call({ tag: 'content' }, 'correct-horse-battery-staple');
+    expect(after).toHaveBeenCalledTimes(1);
+    await (after.mock.calls[0][0] as () => Promise<void>)();
+    expect(submitToIndexNow).toHaveBeenCalledWith(['https://example.com', 'https://example.com/projects']);
+  });
+
+  it('does not submit for GitHub refreshes, outside production or for refused requests', async () => {
+    indexNowEnabled.mockReturnValue(true);
+    await call({ tag: 'github' }, 'correct-horse-battery-staple');
+    await call({ tag: 'content' }, 'wrong');
+    indexNowEnabled.mockReturnValue(false);
+    await call({ tag: 'content' }, 'correct-horse-battery-staple');
+    expect(after).not.toHaveBeenCalled();
   });
 });

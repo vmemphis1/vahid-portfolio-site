@@ -1,5 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { revalidateTag } from 'next/cache';
+import { after } from 'next/server';
+import sitemap from '@/app/sitemap';
+import { indexNowEnabled, submitToIndexNow } from '@/lib/indexnow';
 import { CONTENT_TAG } from '@/lib/content';
 import { GITHUB_TAG } from '@/lib/github';
 
@@ -53,5 +56,14 @@ export async function POST(request: Request) {
 
   // Expire at once, so the next visitor gets the new content rather than the old page.
   revalidateTag(tag, { expire: 0 });
+
+  // A content edit changes what search engines should see, so tell IndexNow once the response is sent.
+  // The Worker's six-hourly GitHub refresh is not a content change and is not submitted.
+  if (tag === CONTENT_TAG && indexNowEnabled()) {
+    after(async () => {
+      const entries = await sitemap();
+      await submitToIndexNow(entries.map((entry) => entry.url));
+    });
+  }
   return Response.json({ revalidated: tag, at: new Date().toISOString() }, { headers: noStore });
 }
