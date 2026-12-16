@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `wrangler dev`. Values here replace the ones in wrangler.jsonc on your machine only,
+# so the local site can call the Worker without the live Worker accepting localhost.
+ALLOWED_ORIGINS=https://vahidteunisse.com,https://www.vahidteunisse.com,http://localhost:3000

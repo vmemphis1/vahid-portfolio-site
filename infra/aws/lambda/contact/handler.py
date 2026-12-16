@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import re
@@ -146,13 +147,30 @@ def check_pass(value: Any, now: int) -> None:
         raise Reject(403, "The visit check has expired. Please try again.", "pass_invalid")
 
 
+def network_group(ip: str) -> str:
+    """The part of an address that identifies one network.
+
+    A home or mobile connection is usually given a whole /64 block of IPv6 addresses, so counting each address
+    separately would let one sender step through billions of them. IPv6 is counted by its /64 block.
+    """
+    try:
+        address = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return ip.strip()
+    if isinstance(address, ipaddress.IPv6Address):
+        if address.ipv4_mapped is not None:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)
+
+
 def enforce_rate_limit(ip: str | None, now: int) -> None:
     """At most RATE_LIMIT_PER_HOUR messages from one network each hour. Only a hash of the address is stored."""
     if not ip:
         return
     limit = int(setting("RATE_LIMIT_PER_HOUR", "5"))
     hour = now // 3600
-    key = "rate#" + hashlib.sha256(f"{ip}#{hour}".encode()).hexdigest()
+    key = "rate#" + hashlib.sha256(f"{network_group(ip)}#{hour}".encode()).hexdigest()
     try:
         client("dynamodb").update_item(
             TableName=setting("TABLE_NAME"),

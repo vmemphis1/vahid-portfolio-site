@@ -4,7 +4,7 @@ import type { Env } from './env';
 import type { Admission } from './gate';
 import { GITHUB_KEY, type GithubCache } from './github';
 import { json, originMatcher } from './http';
-import { clientIp, verifyPass } from './pass';
+import { clientIp, networkGroup, verifyPass } from './pass';
 
 export const DEFAULT_CHAT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 export const DEFAULT_DAILY_LIMIT = 250;
@@ -262,7 +262,8 @@ export async function handleChat(request: Request, env: Env, cors: Record<string
   let admission: Admission;
   try {
     admission = await gate.admit({
-      ipHash: await hashText(clientIp(request)),
+      ipHash: await hashText(networkGroup(clientIp(request))),
+      passHash: validated.value.pass && env.TURNSTILE_SECRET ? await hashText(validated.value.pass) : null,
       replyHashes: [...new Set(replyHashes.filter((hash): hash is string => hash !== null))],
       dailyLimit: dailyLimitFor(env),
     });
@@ -278,6 +279,13 @@ export async function handleChat(request: Request, env: Env, cors: Record<string
         { error: 'Too many messages in a short time. Please wait a few minutes and try again.', code: 'rate_limited' },
         429,
         { ...cors, 'Retry-After': String(admission.retryAfter) },
+      );
+    }
+    if (admission.code === 'pass_limit') {
+      return json(
+        { error: 'This visit has reached its chat limit. Please refresh the page to keep chatting.', code: 'pass_limit' },
+        429,
+        cors,
       );
     }
     return json(

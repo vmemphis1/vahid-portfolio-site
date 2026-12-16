@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IP_MAX_REQUESTS, IP_WINDOW_MS, REPLY_TTL_MS, utcDay } from '../src/gate';
+import { IP_MAX_REQUESTS, IP_WINDOW_MS, PASS_MAX_REQUESTS, PASS_WINDOW_MS, REPLY_TTL_MS, utcDay } from '../src/gate';
+import { networkGroup } from '../src/pass';
 import { FakeChatGateNamespace } from './fakes';
 
 const START = Date.parse('2026-12-10T10:00:00Z');
@@ -76,5 +77,29 @@ describe('ChatGate', () => {
 
     const admission = await admit('ip-a', 100, ['reply-1', 'reply-2', 'forged']);
     expect(admission).toMatchObject({ ok: true, knownReplies: ['reply-2'] });
+  });
+
+  it('caps the chats one visit pass can start, whatever address it comes from', async () => {
+    const admitWithPass = (ipHash: string, passHash: string) => gate().admit({ ipHash, passHash, replyHashes: [], dailyLimit: 1000 });
+    for (let i = 0; i < PASS_MAX_REQUESTS; i += 1) {
+      expect(await admitWithPass(`ip-${i}`, 'pass-a')).toMatchObject({ ok: true });
+    }
+    expect(await admitWithPass('ip-new', 'pass-a')).toEqual({ ok: false, code: 'pass_limit' });
+    // Refused chats are not counted against the daily allowance.
+    expect(namespace.usedOn(utcDay(START))).toBe(PASS_MAX_REQUESTS);
+    expect(await admitWithPass('ip-new', 'pass-b')).toMatchObject({ ok: true });
+
+    vi.setSystemTime(START + PASS_WINDOW_MS + 1);
+    expect(await admitWithPass('ip-later', 'pass-a')).toMatchObject({ ok: true });
+  });
+});
+
+describe('networkGroup', () => {
+  it('counts IPv6 addresses by their /64 block and IPv4 addresses one by one', () => {
+    expect(networkGroup('2001:db8:1:2:aaaa::1')).toBe(networkGroup('2001:DB8:1:2:ffff:ffff:ffff:ffff'));
+    expect(networkGroup('2001:db8:1:2::1')).not.toBe(networkGroup('2001:db8:1:3::1'));
+    expect(networkGroup('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(networkGroup('203.0.113.7')).toBe('203.0.113.7');
+    expect(networkGroup('unknown')).toBe('unknown');
   });
 });
