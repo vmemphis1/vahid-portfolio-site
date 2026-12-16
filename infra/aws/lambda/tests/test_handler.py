@@ -210,3 +210,12 @@ def test_secret_is_read_once_per_instance(aws):
     assert handler.turnstile_secret() == "turnstile-secret"
     assert handler.turnstile_secret() == "turnstile-secret"
     assert aws["ssm"].calls == 1
+
+
+def test_ipv6_addresses_in_one_block_share_a_rate_limit():
+    group = handler.network_group
+    assert group("2001:db8:1:2:aaaa::1") == group("2001:db8:1:2:ffff:ffff:ffff:ffff")
+    assert group("2001:db8:1:2::1") != group("2001:db8:1:3::1")
+    assert group("203.0.113.7") == "203.0.113.7"
+    assert group("::ffff:203.0.113.7") == "203.0.113.7"
+    assert group("not-an-address") == "not-an-address"

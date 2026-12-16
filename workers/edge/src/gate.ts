@@ -4,12 +4,20 @@ import type { Env } from './env';
 /** Each network address may start this many chats in any ten-minute window. */
 export const IP_WINDOW_MS = 10 * 60 * 1000;
 export const IP_MAX_REQUESTS = 12;
+/**
+ * Each visit pass may start this many chats in its 12-hour life. A pass is not tied to an address, so without
+ * this one solved Turnstile check could be shared across many addresses to use up the daily allowance.
+ */
+export const PASS_MAX_REQUESTS = 40;
+export const PASS_WINDOW_MS = 12 * 60 * 60 * 1000;
 /** How long the Worker accepts one of its own replies back as conversation history. */
 export const REPLY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface AdmitRequest {
   /** SHA-256 of the visitor's network address. The address itself is never sent or stored. */
   ipHash: string;
+  /** SHA-256 of the visit pass, or null when the Worker does not require one. */
+  passHash?: string | null;
   /** SHA-256 of each assistant message the browser sent back as history. */
   replyHashes: string[];
   dailyLimit: number;
@@ -18,6 +26,7 @@ export interface AdmitRequest {
 export type Admission =
   | { ok: true; day: string; knownReplies: string[] }
   | { ok: false; code: 'rate_limited'; retryAfter: number }
+  | { ok: false; code: 'pass_limit' }
   | { ok: false; code: 'daily_limit' };
 
 export function utcDay(ms: number): string {
@@ -43,18 +52,21 @@ export class ChatGate extends DurableObject<Env> {
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS ip_hits (ip TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS ip_hits_by_ip ON ip_hits (ip, at);
+      CREATE TABLE IF NOT EXISTS pass_hits (pass TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS pass_hits_by_pass ON pass_hits (pass, at);
       CREATE TABLE IF NOT EXISTS daily_use (day TEXT PRIMARY KEY, used INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS replies (hash TEXT PRIMARY KEY, at INTEGER NOT NULL);
     `);
   }
 
   /** Checks both limits and, when neither is reached, counts this chat against them. */
-  admit({ ipHash, replyHashes, dailyLimit }: AdmitRequest): Admission {
+  admit({ ipHash, passHash = null, replyHashes, dailyLimit }: AdmitRequest): Admission {
     const now = Date.now();
     const day = utcDay(now);
     const windowStart = now - IP_WINDOW_MS;
     // Hashes older than the window no longer count, so every request clears them out first.
     this.sql.exec('DELETE FROM ip_hits WHERE at <= ?', windowStart);
+    this.sql.exec('DELETE FROM pass_hits WHERE at <= ?', now - PASS_WINDOW_MS);
 
     const recent = this.sql
       .exec<{ hits: number; oldest: number | null }>(
@@ -68,10 +80,18 @@ export class ChatGate extends DurableObject<Env> {
       return { ok: false, code: 'rate_limited', retryAfter };
     }
 
+    if (passHash) {
+      const passHits = this.sql
+        .exec<{ hits: number }>('SELECT count(*) AS hits FROM pass_hits WHERE pass = ?', passHash)
+        .one().hits;
+      if (passHits >= PASS_MAX_REQUESTS) return { ok: false, code: 'pass_limit' };
+    }
+
     const used = this.sql.exec<{ used: number }>('SELECT used FROM daily_use WHERE day = ?', day).toArray()[0]?.used ?? 0;
     if (used >= dailyLimit) return { ok: false, code: 'daily_limit' };
 
     this.sql.exec('INSERT INTO ip_hits (ip, at) VALUES (?, ?)', ipHash, now);
+    if (passHash) this.sql.exec('INSERT INTO pass_hits (pass, at) VALUES (?, ?)', passHash, now);
     this.sql.exec('DELETE FROM daily_use WHERE day < ?', day);
     this.sql.exec('INSERT INTO daily_use (day, used) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET used = used + 1', day);
 

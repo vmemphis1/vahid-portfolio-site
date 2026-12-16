@@ -65,6 +65,22 @@ export function clientIp(request: Request): string {
   );
 }
 
+/**
+ * The part of an address that identifies one network. A home or mobile connection is usually given a whole
+ * /64 block of IPv6 addresses, so counting each address separately would let one visitor step through billions
+ * of them. IPv6 addresses are counted by their /64 block; IPv4 addresses are counted as they are.
+ */
+export function networkGroup(address: string): string {
+  const value = address.trim().toLowerCase();
+  if (!value.includes(':') || value.includes('.')) return value;
+  const [head, tail = ''] = value.split('::');
+  const headParts = head ? head.split(':') : [];
+  const tailParts = tail ? tail.split(':') : [];
+  const missing = Math.max(0, 8 - headParts.length - tailParts.length);
+  const parts = [...headParts, ...Array<string>(missing).fill('0'), ...tailParts];
+  return `${parts.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 /** Asks Cloudflare whether the token is genuine and was issued for the site-wide visit check. */
 export async function verifyTurnstile(secret: string, token: string, ip: string): Promise<boolean> {
   const form = new URLSearchParams({ secret, response: token });

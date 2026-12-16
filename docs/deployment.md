@@ -69,7 +69,7 @@ Edit the `vars` block in `wrangler.jsonc`:
 
 | Variable | Value |
 | --- | --- |
-| `ALLOWED_ORIGINS` | The site URL and `http://localhost:3000`, comma-separated. `https://your-site-*.vercel.app` also allows preview deployments. |
+| `ALLOWED_ORIGINS` | The site URL, comma-separated. `https://your-site-*.vercel.app` also allows preview deployments. For local work, copy `workers/edge/.dev.vars.example` to `.dev.vars`, which adds `http://localhost:3000` on your machine only. |
 | `SITE_URL` | The site URL |
 | `SUPABASE_URL` | The Supabase project URL |
 | `SUPABASE_KEY` | The Supabase publishable key |
@@ -122,7 +122,7 @@ aws ssm put-parameter --region ap-southeast-2 --name /portfolio/turnstile-secret
 
 npx cdk deploy \
   -c notifyEmail=you@example.com \
-  -c allowedOrigins=https://your-site.vercel.app,http://localhost:3000
+  -c allowedOrigins=https://your-site.vercel.app
 ```
 
 AWS sends a confirmation email for the SNS subscription. Click the link, or messages are not delivered.
