@@ -113,6 +113,18 @@ async function fetchRows<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Every screenshot this build ships. The content tests keep this list equal to the files in the media folder. */
+const SHIPPED_MEDIA = new Set(localContent.projects.flatMap((p) => p.media.map((m) => m.src)));
+
+/**
+ * The screenshots that the content names but this build does not ship. Supabase can still hold the previous
+ * screenshot names for a while after a deploy that renames them, until the seed runs again. Their files and
+ * smaller copies are gone by then, so that content would show broken images.
+ */
+export function unshippedMedia(content: Content): string[] {
+  return content.projects.flatMap((p) => p.media.map((m) => m.src)).filter((src) => !SHIPPED_MEDIA.has(src));
+}
+
 async function loadFromSupabase(): Promise<Content> {
   const [projectRows, skillRows] = await Promise.all([
     fetchRows<ProjectRow[]>(
@@ -128,12 +140,17 @@ async function loadFromSupabase(): Promise<Content> {
   const problems = validateContent(content);
   if (problems.length > 0) throw new Error(`Content from Supabase failed validation: ${problems.join('; ')}`);
   if (content.projects.length === 0) throw new Error('Supabase returned no published projects');
+  const unshipped = unshippedMedia(content);
+  if (unshipped.length > 0) {
+    throw new Error(`Supabase names screenshots this build does not ship, so its seed is older: ${unshipped.join(', ')}`);
+  }
   return content;
 }
 
 /**
  * Loads the portfolio content. Supabase is the source of truth once configured. If it is not configured,
- * paused or returns something invalid, the bundled copy is used so the site never goes down with it.
+ * paused, returns something invalid or names screenshots this build does not ship, the bundled copy is used
+ * so the site never goes down or shows broken images with it.
  */
 export async function getContent(): Promise<LoadedContent> {
   const generatedAt = new Date().toISOString();
@@ -150,7 +167,7 @@ export async function getContent(): Promise<LoadedContent> {
     console.error('Falling back to bundled content:', error instanceof Error ? error.message : error);
     return {
       content: { ...localContent, projects: sortProjects(localContent.projects) },
-      source: { kind: 'bundled', generatedAt, note: 'Supabase could not be reached when this page was generated, so it uses the bundled copy.' },
+      source: { kind: 'bundled', generatedAt, note: 'Supabase could not be reached or sent content this build cannot show when this page was generated, so it uses the bundled copy.' },
     };
   }
 }

@@ -30,8 +30,10 @@ go, for step 5.
 ## 2. Supabase
 
 1. Create a project in the **Sydney** region on the free plan.
-2. In the SQL editor, run `supabase/migrations/20261207000000_portfolio_content.sql`, then run
-   `supabase/seed.sql`.
+2. In the SQL editor, run each file in `supabase/migrations` in name order, then run `supabase/seed.sql`.
+   When content changes later, run any new migration first, then the seed again. The seed updates rows in
+   place. Until it runs, any page that would name a screenshot the deployed build no longer ships uses the
+   bundled copy instead, so renamed screenshots never show as broken images.
 3. Store the site URL and a new random token in Vault, so the database can ask Vercel to rebuild pages
    when content changes. The last query prints the token's digest for Vercel. The token itself stays in
    Vault.
@@ -47,7 +49,7 @@ go, for step 5.
    in the browser because row level security makes it read-only.
 
 Prefer the CLI? `npx supabase link --project-ref <ref>` followed by `npx supabase db push` applies the
-migration, and `psql` with the connection string runs the seed.
+migrations, and `psql` with the connection string runs the seed.
 
 ## 3. Cloudflare
 

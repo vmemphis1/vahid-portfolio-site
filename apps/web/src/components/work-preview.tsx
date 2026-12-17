@@ -9,6 +9,7 @@ const EDGE = 24; // kept clear at the edges of the window
 const BOTTOM_EDGE = 88; // clears the floating Ask button
 const MIN_WIDTH = 220; // narrower than this and the slideshow stays hidden
 const MAX_WIDTH = 384;
+const PREVIEW_SIZES = `${MAX_WIDTH}px`; // the widest the slideshow is shown, so it loads the smallest copy
 const BARS = 12; // progress bars and the space above them
 const SLIDE_MS = 2600;
 
@@ -132,6 +133,8 @@ export function WorkPreview({
                   <img
                     key={image.src}
                     src={image.src}
+                    srcSet={image.srcSet}
+                    sizes={PREVIEW_SIZES}
                     alt=""
                     decoding="async"
                     onLoad={() => markLoaded(image.src)}

@@ -9,7 +9,8 @@ export interface WorkItem {
   slug: string;
   title: string;
   tagline: string;
-  images: { src: string; alt: string }[];
+  /** `src` is the copy for browsers that ignore `srcSet`, and the key the slideshow tracks each image by. */
+  images: { src: string; srcSet: string; alt: string }[];
 }
 
 /**

@@ -1,3 +1,4 @@
+import { MEDIA_MAX_WIDTH, isVariantSrc } from './media';
 import { profile } from './profile';
 import { projects } from './projects';
 import { providers, providerById } from './providers';
@@ -6,6 +7,7 @@ import type { Content, Project, Skill, SkillCategory } from './types';
 
 export * from './types';
 export * from './knowledge';
+export * from './media';
 export { profile, projects, providers, providerById, skillCategories, skills };
 
 /** The bundled content. The site falls back to it whenever Supabase is not configured or not reachable. */
@@ -83,6 +85,8 @@ export function validateContent(content: Content): string[] {
       if (item.src.startsWith('/') || item.src.includes('..')) problems.push(`${where}: media path "${item.src}" must be relative`);
       if (!item.alt.trim()) problems.push(`${where}: media "${item.src}" needs alt text`);
       if (item.width <= 0 || item.height <= 0) problems.push(`${where}: media "${item.src}" needs its size`);
+      if (!item.src.endsWith('.webp') || isVariantSrc(item.src)) problems.push(`${where}: media "${item.src}" must be a WebP screenshot, not a size variant`);
+      if (item.width > MEDIA_MAX_WIDTH) problems.push(`${where}: media "${item.src}" is wider than ${MEDIA_MAX_WIDTH} pixels`);
     }
   }
   return problems;

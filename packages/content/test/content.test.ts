@@ -1,9 +1,37 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { localContent, providers, skillUsage, skillsByCategory, sortProjects, validateContent } from '../src';
+import {
+  localContent,
+  mediaSources,
+  providers,
+  skillUsage,
+  skillsByCategory,
+  sortProjects,
+  validateContent,
+} from '../src';
 
 const mediaRoot = fileURLToPath(new URL('../../../apps/web/public/media/', import.meta.url));
+
+/** The pixel size written in a WebP file's header, for lossy, lossless and extended files. */
+function webpSize(path: string): { width: number; height: number } {
+  const b = readFileSync(path);
+  if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') throw new Error(`${path} is not a WebP file`);
+  const chunk = b.toString('ascii', 12, 16);
+  if (chunk === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+  if (chunk === 'VP8L') {
+    const bits = b.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  if (chunk === 'VP8X') return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+  throw new Error(`${path} has an unknown WebP chunk "${chunk}"`);
+}
+
+const filesUnder = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [relative(mediaRoot, join(dir, entry.name)).split('\\').join('/')],
+  );
 
 describe('bundled content', () => {
   it('has no validation problems', () => {
@@ -16,6 +44,28 @@ describe('bundled content', () => {
       .filter((m) => !existsSync(mediaRoot + m.src))
       .map((m) => m.src);
     expect(missing).toEqual([]);
+  });
+
+  it('has every smaller copy of each screenshot, each at the size the content gives', () => {
+    const wrong = localContent.projects
+      .flatMap((p) => p.media)
+      .flatMap((item) => mediaSources(item))
+      .flatMap((source) => {
+        const path = mediaRoot + source.src;
+        if (!existsSync(path)) return [`${source.src} is missing`];
+        const { width, height } = webpSize(path);
+        // A copy's height is rounded when it is scaled, so allow one pixel either way.
+        return width === source.width && Math.abs(height - source.height) <= 1
+          ? []
+          : [`${source.src} is ${width} by ${height}, not ${source.width} by ${source.height}`];
+      });
+    expect(wrong).toEqual([]);
+  });
+
+  it('keeps no screenshot in the media folder that no project uses', () => {
+    const used = new Set(localContent.projects.flatMap((p) => p.media.flatMap((item) => mediaSources(item).map((s) => s.src))));
+    const unused = filesUnder(mediaRoot).filter((src) => !used.has(src));
+    expect(unused).toEqual([]);
   });
 
   it('uses every skill in the catalogue at least once', () => {

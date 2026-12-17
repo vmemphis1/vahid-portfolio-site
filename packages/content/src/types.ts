@@ -1,6 +1,7 @@
-/** The four platforms this site runs on, plus "local" for projects that run on the owner's machine. */
+/** The four platforms this site runs on. */
 export type ProviderId = 'vercel' | 'supabase' | 'cloudflare' | 'aws';
-export type HostId = ProviderId | 'local';
+/** Where a project runs: one of the four platforms, another host, or "local" for the owner's machine. */
+export type HostId = ProviderId | 'firebase' | 'local';
 
 export type ProjectStatus = 'live' | 'active' | 'complete';
 
