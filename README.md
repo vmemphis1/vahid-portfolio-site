@@ -7,6 +7,20 @@
 | Cloudflare | Edge API, AI chat, GitHub data cache, screenshots and bot protection | Runs in every Cloudflare location with no cold start, Workers AI includes 10,000 free neurons a day, R2 has no download fees, and free limits never bill |
 | AWS | Contact form pipeline | Fine-grained permissions, full Python and infrastructure as code, with a budget alert because AWS has no spending cap |
 
+## Screenshots
+
+| Home (light) | Home (dark) |
+| --- | --- |
+| ![Portfolio home page with the name Vahid Teunisse, a one-line introduction, an ask box and the start of the selected work list](apps/web/public/media/multi-cloud-portfolio/home.webp) | ![Portfolio home page in dark mode, with the introduction, ask box and selected work list](apps/web/public/media/multi-cloud-portfolio/dark.webp) |
+
+| Hover preview | Project page |
+| --- | --- |
+| ![Selected work list with the OpenBB Market Terminal row hovered, the other rows dimmed and a slideshow of its screenshots playing in the margin](apps/web/public/media/multi-cloud-portfolio/work-preview.webp) | ![Aus Housing Terminal project page showing three highlight figures, four numbered findings and the top of its first screenshot](apps/web/public/media/multi-cloud-portfolio/project.webp) |
+
+| AI chat | Contact form |
+| --- | --- |
+| ![Ask panel open over the Multi-cloud portfolio page, offering three suggested questions about how the site runs](apps/web/public/media/multi-cloud-portfolio/chat.webp) | ![Contact page with name, email and message fields and a send button](apps/web/public/media/multi-cloud-portfolio/contact.webp) |
+
 ## How it fits together
 
 ```mermaid
