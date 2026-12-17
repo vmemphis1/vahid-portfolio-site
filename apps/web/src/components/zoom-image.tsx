@@ -52,11 +52,25 @@ const boxOf = (el: HTMLElement): Box => {
   return { left, top, width, height };
 };
 
+type ZoomImageProps = {
+  /** The copy to load where `srcSet` is not understood. */
+  src: string;
+  /** Every saved width of the screenshot. */
+  srcSet: string;
+  /** How wide the thumbnail is shown, so the browser picks a copy for it. */
+  sizes: string;
+  alt: string;
+  /** The full file's size in pixels. */
+  width: number;
+  height: number;
+};
+
 /**
  * A screenshot that zooms out of the page to fill the screen when tapped, and settles back into place when
- * tapped again, on Escape, or when the page scrolls. It never opens the file in a new tab.
+ * tapped again, on Escape, or when the page scrolls. It never opens the file in a new tab. The thumbnail loads
+ * a copy sized for the page. Enlarged, it shows that copy at once and fades in a sharper one when it arrives.
  */
-export function ZoomImage({ src, alt, width, height }: { src: string; alt: string; width: number; height: number }) {
+export function ZoomImage({ src, srcSet, sizes, alt, width, height }: ZoomImageProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<Phase>('closed');
@@ -65,6 +79,8 @@ export function ZoomImage({ src, alt, width, height }: { src: string; alt: strin
   const [phase, setPhaseState] = useState<Phase>('closed');
   const [box, setBox] = useState<Box | null>(null);
   const [offset, setOffset] = useState('none');
+  const [preview, setPreview] = useState(src);
+  const [sharp, setSharp] = useState(false);
 
   const setPhase = useCallback((next: Phase) => {
     phaseRef.current = next;
@@ -77,6 +93,8 @@ export function ZoomImage({ src, alt, width, height }: { src: string; alt: strin
     const { box: to, scrollX, scrollY } = layout(width, height, from);
     boxRef.current = to;
     scrollRef.current = { x: scrollX, y: scrollY };
+    setPreview(trigger.current.querySelector('img')?.currentSrc || src);
+    setSharp(false);
     setBox(to);
     setOffset(placeOver(from, { ...to, left: to.left - scrollX, top: to.top - scrollY }));
     setPhase('opening');
@@ -175,6 +193,8 @@ export function ZoomImage({ src, alt, width, height }: { src: string; alt: strin
         {/* eslint-disable-next-line @next/next/no-img-element -- served from R2 through the Worker, sized at upload time */}
         <img
           src={src}
+          srcSet={srcSet}
+          sizes={sizes}
           alt=""
           width={width}
           height={height}
@@ -206,17 +226,25 @@ export function ZoomImage({ src, alt, width, height }: { src: string; alt: strin
                 className="absolute"
                 style={{ left: box.left + box.width, top: box.top + box.height, width: Math.floor(box.left), height: Math.floor(box.top) }}
               />
-              {/* eslint-disable-next-line @next/next/no-img-element -- the same file as the thumbnail, already loaded */}
-              <img
-                src={src}
-                alt={alt}
-                width={width}
-                height={height}
-                draggable={false}
-                decoding="sync"
-                className={`absolute max-w-none border border-line bg-surface select-none ${settled ? 'shadow-[0_40px_120px_-30px_rgba(0,0,0,0.45)]' : 'shadow-none'}`}
+              <div
+                className={`absolute overflow-hidden border border-line bg-surface select-none ${settled ? 'shadow-[0_40px_120px_-30px_rgba(0,0,0,0.45)]' : 'shadow-none'}`}
                 style={imageStyle}
-              />
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- the copy the thumbnail already loaded */}
+                <img src={preview} alt="" draggable={false} decoding="sync" className="block size-full max-w-none" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- a copy sized for the enlarged view */}
+                <img
+                  src={src}
+                  srcSet={srcSet}
+                  sizes={`${Math.ceil(box.width)}px`}
+                  alt={alt}
+                  draggable={false}
+                  decoding="async"
+                  onLoad={() => setSharp(true)}
+                  className="absolute inset-0 block size-full max-w-none transition-opacity duration-300"
+                  style={{ opacity: sharp ? 1 : 0 }}
+                />
+              </div>
             </div>,
             document.body,
           )

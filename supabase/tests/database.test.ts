@@ -1,15 +1,19 @@
 /**
- * Runs the real migration and seed in PGlite, an in-process Postgres, with small stand-ins for
+ * Runs the real migrations and seed in PGlite, an in-process Postgres, with small stand-ins for
  * what Supabase adds: the API roles, Vault and pg_net.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { localContent } from '@portfolio/content';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSeed } from '../../scripts/generate-seed';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const migration = read('../migrations/20261207000000_portfolio_content.sql');
+// Every migration, oldest first, as `supabase db push` applies them.
+const migrations = readdirSync(new URL('../migrations/', import.meta.url))
+  .filter((name) => name.endsWith('.sql'))
+  .sort()
+  .map((name) => read(`../migrations/${name}`));
 const seed = read('../seed.sql');
 const projectCount = localContent.projects.length;
 const skillCount = localContent.skills.length;
@@ -39,7 +43,9 @@ beforeAll(async () => {
     create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint
       language sql as $$ insert into net.calls values (url, body, headers); select 1::bigint $$;
   `);
-  await db.exec(migration.replace('create extension if not exists pg_net with schema extensions;', ''));
+  for (const migration of migrations) {
+    await db.exec(migration.replace('create extension if not exists pg_net with schema extensions;', ''));
+  }
   await db.exec(seed);
 });
 

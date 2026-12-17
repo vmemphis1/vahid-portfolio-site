@@ -59,7 +59,11 @@ Supabase project from pausing after a week.
 
 - GitHub data is one KV key, written four times a day, far under the 1,000 daily writes. A repository that
   fails keeps its previous entry, and nothing is written if every repository fails.
-- Screenshots are served with week-long browser caching and ETags. R2 has no download fees.
+- Screenshots are served with week-long browser caching and ETags. R2 has no download fees. Each screenshot is a
+  WebP file up to 2,560 pixels wide with smaller copies at 800 and 1,400 pixels beside it, made ahead of time by
+  `npm run media`. Pages list every copy in `srcset`, so a phone or the hover preview loads the 800 pixel copy, a
+  project page loads the 1,400 pixel copy, and only an enlarged screenshot loads the full file. Because R2 keeps
+  each file once copied, a changed screenshot is saved under a new name.
 - AI chat uses `@cf/google/gemma-4-26b-a4b-it` (with thinking disabled to save output tokens), grounded in
   live portfolio rows from Supabase (cached in Worker memory for five minutes, zero KV writes) plus the
   compact project index and cached GitHub activity. Origin validation, a valid visit pass, a limit of 12 chats

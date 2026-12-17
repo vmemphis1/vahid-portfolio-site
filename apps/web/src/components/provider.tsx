@@ -6,6 +6,7 @@ export const hostName: Record<HostId, string> = {
   cloudflare: 'Cloudflare',
   supabase: 'Supabase',
   aws: 'AWS',
+  firebase: 'Firebase',
   local: 'Runs locally',
 };
 
@@ -14,6 +15,7 @@ const dotClass: Record<HostId, string> = {
   cloudflare: 'bg-cloudflare',
   supabase: 'bg-supabase',
   aws: 'bg-aws',
+  firebase: 'bg-firebase',
   local: 'bg-local',
 };
 

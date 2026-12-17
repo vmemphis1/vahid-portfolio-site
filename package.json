@@ -18,9 +18,11 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "seed": "tsx scripts/generate-seed.ts",
+    "media": "tsx scripts/media.ts",
     "check": "npm run typecheck && npm run test"
   },
   "devDependencies": {
+    "sharp": "^0.35.6",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
   }

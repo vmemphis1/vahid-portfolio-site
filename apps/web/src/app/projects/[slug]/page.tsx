@@ -8,7 +8,7 @@ import { afterTitle, PageTitle } from '@/components/title';
 import { Container, delay, ExternalLink } from '@/components/ui';
 import { ZoomImage } from '@/components/zoom-image';
 import { getContent, getProject } from '@/lib/content';
-import { mediaUrl } from '@/lib/media';
+import { mediaSrcSet, mediaUrl, mediaUrlAtLeast } from '@/lib/media';
 import { softLabel, splitLead } from '@/lib/work';
 
 export const revalidate = 3600;
@@ -33,17 +33,29 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     openGraph: {
       title: project.title,
       description: project.tagline,
-      ...(image && !mediaUrl(image.src).startsWith('/') ? { images: [{ url: mediaUrl(image.src), alt: image.alt }] } : {}),
+      ...(image && !mediaUrl(image.src).startsWith('/') ? { images: [{ url: mediaUrlAtLeast(image, 1200), alt: image.alt }] } : {}),
     },
   };
 }
 
+// How wide a figure is shown: the 40rem column, less the page margins on narrow screens.
+const WIDE_SIZES = '(min-width: 44rem) 40rem, (min-width: 40rem) calc(100vw - 4rem), calc(100vw - 3rem)';
+const TALL_SIZES = '(min-width: 25rem) 22rem, calc(100vw - 3rem)';
+
 function Figure({ item }: { item: MediaItem }) {
-  const src = mediaUrl(item.src);
-  // Tall screenshots, such as phone views, would fill the screen at full column width.
+  // Tall screenshots, such as phone views, would fill the screen at full column width, so they are narrower and
+  // centred in the column.
+  const tall = item.height > item.width;
   return (
-    <figure data-reveal className={item.height > item.width ? 'max-w-[22rem]' : undefined}>
-      <ZoomImage src={src} alt={item.alt} width={item.width} height={item.height} />
+    <figure data-reveal className={tall ? 'mx-auto max-w-[22rem]' : undefined}>
+      <ZoomImage
+        src={mediaUrlAtLeast(item, 1400)}
+        srcSet={mediaSrcSet(item)}
+        sizes={tall ? TALL_SIZES : WIDE_SIZES}
+        alt={item.alt}
+        width={item.width}
+        height={item.height}
+      />
       {item.caption ? <figcaption className="mt-3 text-[15px] leading-snug text-ink-3">{item.caption}</figcaption> : null}
     </figure>
   );

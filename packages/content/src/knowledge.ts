@@ -106,6 +106,7 @@ const HOST_LABEL: Record<HostId, string> = {
   cloudflare: 'Cloudflare',
   supabase: 'Supabase',
   aws: 'AWS',
+  firebase: 'Firebase',
   local: 'Runs locally',
 };
 
