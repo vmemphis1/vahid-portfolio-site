@@ -119,8 +119,12 @@ export function CountUp({ value, className }: { value: string; className?: strin
     if (!Number.isFinite(target) || target === 0) return;
     const decimals = digits.includes('.') ? digits.split('.')[1]!.length : 0;
     const grouped = digits.includes(',');
-    const format = (n: number) =>
-      `${prefix}${n.toLocaleString('en-AU', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: grouped })}${suffix}`;
+    const formatter = new Intl.NumberFormat('en-AU', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      useGrouping: grouped,
+    });
+    const format = (n: number) => `${prefix}${formatter.format(n)}${suffix}`;
 
     let frame = 0;
     const run = () => {

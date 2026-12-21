@@ -35,14 +35,11 @@ export function useCanPreview(): boolean {
 export function WorkPreview({
   items,
   active,
-  seen,
   list,
   rows,
 }: {
   items: WorkItem[];
   active: number | null;
-  /** Projects hovered so far. Only their screenshots are loaded. */
-  seen: readonly string[];
   list: RefObject<HTMLOListElement | null>;
   rows: RefObject<(HTMLLIElement | null)[]>;
 }) {
@@ -61,6 +58,17 @@ export function WorkPreview({
   const index = images.length > 0 ? count % images.length : 0;
   const current = images[index];
   const visible = Boolean(item && item.images.length > 0 && place);
+
+  // Keep the outgoing slide through the crossfade. Only load the next one if the visitor stays on this row.
+  const [buffer, setBuffer] = useState<WorkItem['images']>([]);
+  const ready = current && loaded.has(current.src);
+  const next = images.length > 1 ? images[(index + 1) % images.length] : undefined;
+  const frames = current && !buffer.includes(current) ? [...buffer, current] : buffer;
+  useEffect(() => {
+    if (!visible || !current || !ready) return;
+    const timer = window.setTimeout(() => setBuffer(next ? [current, next] : [current]), 900);
+    return () => window.clearTimeout(timer);
+  }, [visible, current, ready, next]);
 
   // Stay level with the hovered row and on screen. The first placement after appearing jumps rather than glides.
   useEffect(() => {
@@ -83,7 +91,15 @@ export function WorkPreview({
       const height = (width * 10) / 16 + BARS;
       const centred = rowBox.top + rowBox.height / 2 - height / 2;
       const top = Math.max(Math.min(centred, window.innerHeight - height - BOTTOM_EDGE), EDGE);
-      setPlace({ x: listBox.width + GAP, y: top - listBox.top, width, glide: placed.current });
+      // Most scrolling moves the row and preview together, leaving their relative position unchanged.
+      const x = listBox.width + GAP;
+      const y = top - listBox.top;
+      const glide = placed.current;
+      setPlace((prev) =>
+        prev && prev.x === x && prev.y === y && prev.width === width && prev.glide === glide
+          ? prev
+          : { x, y, width, glide },
+      );
       placed.current = true;
     };
     const frame = requestAnimationFrame(measure);
@@ -123,29 +139,22 @@ export function WorkPreview({
         )}
       >
         <div className="relative aspect-[16/10] overflow-hidden border border-line bg-sunken shadow-[0_28px_70px_-28px_rgba(0,0,0,0.4)]">
-          {items
-            .filter((project) => seen.includes(project.slug))
-            .flatMap((project) =>
-              project.images.map((image, i) => {
-                const on = project.slug === shown?.slug && i === index && loaded.has(image.src);
-                return (
-                  // eslint-disable-next-line @next/next/no-img-element -- screenshots already sized at upload
-                  <img
-                    key={image.src}
-                    src={image.src}
-                    srcSet={image.srcSet}
-                    sizes={PREVIEW_SIZES}
-                    alt=""
-                    decoding="async"
-                    onLoad={() => markLoaded(image.src)}
-                    className={cx(
-                      'absolute inset-0 size-full object-cover object-top transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
-                      on ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0',
-                    )}
-                  />
-                );
-              }),
-            )}
+          {frames.map((image) => (
+            // eslint-disable-next-line @next/next/no-img-element -- screenshots already sized at upload
+            <img
+              key={image.src}
+              src={image.src}
+              srcSet={image.srcSet}
+              sizes={PREVIEW_SIZES}
+              alt=""
+              decoding="async"
+              onLoad={() => markLoaded(image.src)}
+              className={cx(
+                'absolute inset-0 size-full object-cover object-top transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)]',
+                image === current && ready ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0',
+              )}
+            />
+          ))}
         </div>
 
         {images.length > 1 ? (
@@ -161,7 +170,7 @@ export function WorkPreview({
                     className="block h-full origin-left bg-ink-3"
                     style={{
                       animation: `preview-fill ${SLIDE_MS}ms linear forwards`,
-                      animationPlayState: visible && current && loaded.has(current.src) ? 'running' : 'paused',
+                      animationPlayState: visible && ready ? 'running' : 'paused',
                     }}
                   />
                 ) : (

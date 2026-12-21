@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { IntentLink } from '@/components/intent-link';
 import { cx } from './ui';
 
 const links = [
@@ -18,9 +18,9 @@ export function NavLinks({ github }: { github: string | null }) {
         const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
           <li key={link.href}>
-            <Link href={link.href} aria-current={active ? 'page' : undefined} className={cx(item, active ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
+            <IntentLink href={link.href} aria-current={active ? 'page' : undefined} className={cx(item, active ? 'text-ink' : 'text-ink-2 hover:text-ink')}>
               {link.label}
-            </Link>
+            </IntentLink>
           </li>
         );
       })}
@@ -38,12 +38,12 @@ export function NavLinks({ github }: { github: string | null }) {
 export function HomeLink() {
   const active = usePathname() === '/';
   return (
-    <Link
+    <IntentLink
       href="/"
       aria-current={active ? 'page' : undefined}
       className="link-sweep text-[17px] tracking-[-0.01em] text-ink transition-colors"
     >
       Home
-    </Link>
+    </IntentLink>
   );
 }

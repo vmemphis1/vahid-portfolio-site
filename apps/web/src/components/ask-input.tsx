@@ -42,8 +42,10 @@ export function AskInput() {
       return;
     }
     let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const wait = (ms: number) => new Promise<void>((resolve) => timers.push(setTimeout(resolve, ms)));
+    let timer: number;
+    const wait = (ms: number) => new Promise<void>((resolve) => {
+      timer = window.setTimeout(resolve, ms);
+    });
     void (async () => {
       await wait(3200);
       for (let n = 0; !cancelled; n = (n + 1) % EXAMPLES.length) {
@@ -62,7 +64,7 @@ export function AskInput() {
     })();
     return () => {
       cancelled = true;
-      timers.forEach(clearTimeout);
+      window.clearTimeout(timer);
     };
   }, [focused, value, onScreen]);
 

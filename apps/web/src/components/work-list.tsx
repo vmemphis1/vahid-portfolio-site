@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { IntentLink } from '@/components/intent-link';
 import { cx } from './ui';
 import { useCanPreview, WorkPreview } from './work-preview';
 
@@ -10,7 +10,7 @@ export interface WorkItem {
   title: string;
   tagline: string;
   /** `src` is the copy for browsers that ignore `srcSet`, and the key the slideshow tracks each image by. */
-  images: { src: string; srcSet: string; alt: string }[];
+  images: { src: string; srcSet: string }[];
 }
 
 /**
@@ -21,14 +21,7 @@ export function WorkList({ items }: { items: WorkItem[] }) {
   const list = useRef<HTMLOListElement>(null);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
   const [active, setActive] = useState<number | null>(null);
-  const [seen, setSeen] = useState<readonly string[]>([]);
   const canPreview = useCanPreview();
-
-  const enter = (index: number) => {
-    setActive(index);
-    const slug = items[index]?.slug;
-    if (slug) setSeen((previous) => (previous.includes(slug) ? previous : [...previous, slug]));
-  };
 
   return (
     <div className="relative">
@@ -39,12 +32,12 @@ export function WorkList({ items }: { items: WorkItem[] }) {
             ref={(el) => {
               rows.current[i] = el;
             }}
-            onPointerEnter={() => enter(i)}
+            onPointerEnter={() => setActive(i)}
             className={cx('border-t border-line transition-opacity duration-500', active !== null && active !== i && 'opacity-35')}
           >
             {/* The reveal sits on a wrapper whose classes React never rewrites, so hover changes cannot undo it. */}
             <div data-reveal>
-              <Link
+              <IntentLink
                 href={`/projects/${item.slug}`}
                 onFocus={() => setActive(null)}
                 className="group grid grid-cols-[2.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-5"
@@ -54,13 +47,13 @@ export function WorkList({ items }: { items: WorkItem[] }) {
                   <span className="block text-[19px] leading-snug text-ink">{item.title}</span>
                   <span className="mt-0.5 block text-[16px] leading-snug text-pretty text-ink-2">{item.tagline}</span>
                 </span>
-              </Link>
+              </IntentLink>
             </div>
           </li>
         ))}
       </ol>
 
-      {canPreview ? <WorkPreview items={items} active={active} seen={seen} list={list} rows={rows} /> : null}
+      {canPreview ? <WorkPreview items={items} active={active} list={list} rows={rows} /> : null}
     </div>
   );
 }

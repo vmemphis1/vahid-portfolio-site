@@ -26,6 +26,7 @@ const newsreader = Newsreader({
 const newsreaderItalic = Newsreader({
   subsets: ['latin'],
   style: 'italic',
+  weight: '400',
   display: 'swap',
   preload: false,
   variable: '--font-newsreader-italic',

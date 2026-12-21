@@ -6,7 +6,7 @@ export const toWorkItem = (project: Project): WorkItem => ({
   slug: project.slug,
   title: project.title,
   tagline: project.tagline,
-  images: project.media.map((item) => ({ src: mediaUrlAtLeast(item, 800), srcSet: mediaSrcSet(item), alt: item.alt })),
+  images: project.media.map((item) => ({ src: mediaUrlAtLeast(item, 800), srcSet: mediaSrcSet(item) })),
 });
 
 /** Splits "Lead sentence. The rest." so the lead can be set in bold. */

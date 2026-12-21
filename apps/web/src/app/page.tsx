@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { IntentLink } from '@/components/intent-link';
 import { AskInput } from '@/components/ask-input';
 import { timeTitle, TitleLetters } from '@/components/title';
 import { Container, cx, delay, Section } from '@/components/ui';
@@ -39,9 +39,9 @@ export default async function HomePage() {
       <Section id="work" title="Selected work">
         <WorkList items={featured.map(toWorkItem)} />
         <p data-reveal className="mt-6 text-[16px]">
-          <Link href="/projects" className="link-under text-ink-2 transition-colors hover:text-ink">
+          <IntentLink href="/projects" className="link-under text-ink-2 transition-colors hover:text-ink">
             All work
-          </Link>
+          </IntentLink>
         </p>
       </Section>
 
@@ -66,9 +66,9 @@ export default async function HomePage() {
             </li>
           ) : null}
           <li>
-            <Link href="/contact" className="link-under">
+            <IntentLink href="/contact" className="link-under">
               Contact
-            </Link>
+            </IntentLink>
           </li>
         </ul>
       </Section>

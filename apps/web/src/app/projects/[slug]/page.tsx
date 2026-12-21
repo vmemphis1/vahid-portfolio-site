@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { repoUrl, type MediaItem, type ProjectStatus } from '@portfolio/content';
+import { IntentLink } from '@/components/intent-link';
 import { CountUp } from '@/components/motion';
 import { MULTI_CLOUD_SLUG, MultiCloudDetails } from '@/components/multi-cloud-details';
 import { afterTitle, PageTitle } from '@/components/title';
@@ -77,12 +77,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   return (
     <Container className="pt-14 sm:pt-20">
       <nav aria-label="Breadcrumb" className="rise">
-        <Link href="/projects" className="group inline-flex items-baseline gap-1.5 text-[15px] text-ink-3 transition-colors hover:text-ink">
+        <IntentLink href="/projects" className="group inline-flex items-baseline gap-1.5 text-[15px] text-ink-3 transition-colors hover:text-ink">
           <span aria-hidden className="transition-transform duration-500 group-hover:-translate-x-1">
             ←
           </span>
           Work
-        </Link>
+        </IntentLink>
       </nav>
 
       <header className="pt-10">
@@ -167,18 +167,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
 
       <nav aria-label="More work" data-reveal className="mt-24 grid grid-cols-2 gap-6">
         {previous ? (
-          <Link href={`/projects/${previous.slug}`} className="group">
+          <IntentLink href={`/projects/${previous.slug}`} className="group">
             <span className="block text-[13px] tracking-[0.14em] text-ink-3 uppercase">Previous</span>
             <span className="mt-2 block text-[18px] leading-snug transition-transform duration-500 group-hover:-translate-x-1">{previous.title}</span>
-          </Link>
+          </IntentLink>
         ) : (
           <span />
         )}
         {next ? (
-          <Link href={`/projects/${next.slug}`} className="group text-right">
+          <IntentLink href={`/projects/${next.slug}`} className="group text-right">
             <span className="block text-[13px] tracking-[0.14em] text-ink-3 uppercase">Next</span>
             <span className="mt-2 block text-[18px] leading-snug transition-transform duration-500 group-hover:translate-x-1">{next.title}</span>
-          </Link>
+          </IntentLink>
         ) : null}
       </nav>
     </Container>
