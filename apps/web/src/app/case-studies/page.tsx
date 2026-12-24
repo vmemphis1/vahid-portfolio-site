@@ -1,24 +1,21 @@
 import type { Metadata } from 'next';
 import { caseStudies } from '@portfolio/content';
-import { DemoStatus } from '@/components/demo-status';
 import { IntentLink } from '@/components/intent-link';
 import { CountUp } from '@/components/motion';
 import { PageTitle } from '@/components/title';
-import { Container, Section } from '@/components/ui';
+import { Container } from '@/components/ui';
 import { getContent } from '@/lib/content';
-import { publicDemos } from '@/lib/demos';
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Case studies',
-  description: 'Short case studies with measured results, and the live status of each public demo.',
+  description: 'Short case studies of four projects, each with measured results.',
   alternates: { canonical: '/case-studies' },
 };
 
 export default async function CaseStudiesPage() {
   const { content } = await getContent();
-  const demos = publicDemos(content.projects);
   // A project can be unpublished in Supabase, so its case study is left out with it.
   const studies = caseStudies.flatMap((study) => {
     const project = content.projects.find((p) => p.slug === study.slug);
@@ -57,12 +54,6 @@ export default async function CaseStudiesPage() {
           </article>
         ))}
       </div>
-
-      {demos.length > 0 ? (
-        <Section id="demos" title="Live demos">
-          <DemoStatus demos={demos} />
-        </Section>
-      ) : null}
     </Container>
   );
 }

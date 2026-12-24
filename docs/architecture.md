@@ -14,22 +14,6 @@ Every page is generated ahead of time and cached on Vercel's CDN. Data fetches c
 - **Given up:** a change made outside Supabase, such as a new GitHub commit, can take up to six hours to
   appear, because that is how often the Worker refreshes GitHub data.
 
-## Case studies page: demos checked when someone looks
-
-The case studies page is static like the rest, but whether a demo is online cannot be decided at build time. Once the
-page loads, the browser asks `/api/demos`, which opens the front page of every project with a demo address and
-reports whether it answered and how long it took to start. A demo is tried twice before it is called offline.
-
-One result is shared for 60 seconds, by the CDN and again inside the function, so extra visits or made-up query
-strings cannot flood the demos with requests.
-
-- **Gained:** the status is never more than about a minute old when the page opens, with no schedule, storage or
-  monitoring service to run.
-- **Given up:** no uptime history, because nothing is checked while nobody is looking.
-
-The case studies themselves live in `packages/content/src/case-studies.ts` and are bundled with the site rather than
-stored in Supabase. A test fails if one quotes a figure that its project's write-up does not contain.
-
 ## Search engines: IndexNow
 
 Bing, Yandex, Seznam, Naver and the other IndexNow engines are told about changed pages straight away
@@ -59,6 +43,9 @@ invalid or unreachable falls back to the bundled copy.
 - **Gained:** a paused free project, an outage or a bad edit never breaks the site.
 - **Given up:** two copies of the content. A test fails when `supabase/seed.sql` drifts from the bundled copy,
   and the README describes how to keep them in step.
+
+The case studies in `packages/content/src/case-studies.ts` are bundled only and are not stored in Supabase. A test
+fails if one quotes a figure that its project's write-up does not contain.
 
 The database is read-only to the public key. Row level security allows `select` only, and the migration also
 revokes write privileges from the API roles. The rebuild trigger lives in a `private` schema that the Data

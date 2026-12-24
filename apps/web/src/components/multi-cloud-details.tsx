@@ -6,7 +6,7 @@ import { getContent } from '@/lib/content';
 import { formatDate, timeAgo } from '@/lib/format';
 import { getGithubActivity } from '@/lib/github';
 import { hostName, ProviderDot, ProviderLabel } from './provider';
-import { ExternalLink, Status } from './ui';
+import { cx, ExternalLink } from './ui';
 
 /** The project whose page explains how this site itself is built. */
 export const MULTI_CLOUD_SLUG = 'multi-cloud-portfolio';
@@ -59,6 +59,15 @@ function Disclosure({ summary, children }: { summary: ReactNode; children: React
       </summary>
       <div className="fade-in pb-6">{children}</div>
     </details>
+  );
+}
+
+function Status({ live }: { live: boolean }) {
+  return (
+    <span className={cx('inline-flex items-center gap-1.5 font-sans text-[12px]', live ? 'text-good-text' : 'text-ink-3')}>
+      <span aria-hidden className={cx('size-1.5 rounded-full', live ? 'bg-good' : 'border border-ink-3')} />
+      {live ? 'Live' : 'Fallback'}
+    </span>
   );
 }
 
@@ -118,7 +127,7 @@ export async function MultiCloudDetails() {
               <dt className="text-[16px]">{row.label}</dt>
               <dd className="flex items-baseline gap-3 text-right text-[15px] text-ink-2">
                 {row.value}
-                <Status tone={row.live ? 'good' : 'idle'}>{row.live ? 'Live' : 'Fallback'}</Status>
+                <Status live={row.live} />
               </dd>
             </div>
           ))}
