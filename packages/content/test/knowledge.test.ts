@@ -167,7 +167,7 @@ describe('answerLocally', () => {
     expect(noData).toContain('[GitHub](https://github.com/vmemphis1/kindred)');
 
     expect(ask('Is the life story collection on GitHub?')).toContain(
-      'This site does not list a public repository for Life story collection.',
+      'This site does not list a public repository for Life of Paul Bluett.',
     );
   });
 });
