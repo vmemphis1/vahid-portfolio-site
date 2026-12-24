@@ -6,14 +6,16 @@ import { cx } from './ui';
 
 const links = [
   { href: '/projects', label: 'Work' },
+  { href: '/case-studies', label: 'Case studies' },
   { href: '/contact', label: 'Contact' },
 ];
 
 export function NavLinks({ github }: { github: string | null }) {
   const pathname = usePathname();
-  const item = 'link-sweep text-[16px] transition-colors';
+  // Slightly smaller and closer on phones, where the links only just fit on one line.
+  const item = 'link-sweep text-[15px] whitespace-nowrap transition-colors min-[24rem]:text-[16px]';
   return (
-    <ul className="flex items-baseline gap-5 sm:gap-7">
+    <ul className="flex items-baseline gap-3 min-[24rem]:gap-4 sm:gap-7">
       {links.map((link) => {
         const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
@@ -24,8 +26,9 @@ export function NavLinks({ github }: { github: string | null }) {
           </li>
         );
       })}
+      {/* The narrowest phones have no room for it. The home page links to GitHub as well. */}
       {github ? (
-        <li>
+        <li className="max-[22.5rem]:hidden">
           <a href={github} target="_blank" rel="noopener noreferrer" className={cx(item, 'text-ink-2 hover:text-ink')}>
             GitHub
           </a>

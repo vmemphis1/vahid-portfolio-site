@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { repoUrl, type MediaItem, type ProjectStatus } from '@portfolio/content';
 import { IntentLink } from '@/components/intent-link';
+import { LiveLink } from '@/components/live-link';
 import { CountUp } from '@/components/motion';
 import { MULTI_CLOUD_SLUG, MultiCloudDetails } from '@/components/multi-cloud-details';
 import { afterTitle, PageTitle } from '@/components/title';
@@ -93,7 +94,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         <ul className="rise mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-ink-3" style={delay(after + 80)}>
           <li className="tabular">{project.year}</li>
           <li>{project.category}</li>
-          <li>{statusLabel[project.status]}</li>
+          {/* A project with a public site shows whether it is up in its link instead. */}
+          {project.status === 'live' && project.demoUrl ? null : <li>{statusLabel[project.status]}</li>}
           {code ? (
             <li>
               <ExternalLink href={code} className="text-ink">
@@ -103,9 +105,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           ) : null}
           {project.demoUrl ? (
             <li>
-              <ExternalLink href={project.demoUrl} className="text-ink">
-                Live
-              </ExternalLink>
+              <LiveLink slug={project.slug} href={project.demoUrl} />
             </li>
           ) : null}
         </ul>

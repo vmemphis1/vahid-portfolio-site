@@ -1,4 +1,4 @@
-import { repoUrl } from '@portfolio/content';
+import { caseStudies, repoUrl } from '@portfolio/content';
 import { config } from '@/lib/config';
 import { getContent } from '@/lib/content';
 
@@ -34,6 +34,18 @@ export async function GET() {
       `Built with: ${project.tech.join(', ')}.`,
       ...(code ? [`Code: ${code}`] : []),
       ...(project.demoUrl ? [`Live: ${project.demoUrl}`] : []),
+      '',
+    );
+  }
+  lines.push('## Case studies', '', `${config.siteUrl}/case-studies`, '');
+  for (const study of caseStudies) {
+    const project = projects.find((p) => p.slug === study.slug);
+    if (!project) continue;
+    lines.push(
+      `### ${project.title}: case study`,
+      '',
+      ...study.body.flatMap((p) => [p, '']),
+      ...study.outcomes.map((o) => `- ${o.value} ${o.label}`),
       '',
     );
   }

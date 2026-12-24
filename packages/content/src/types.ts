@@ -71,6 +71,16 @@ export interface Project {
   sortOrder: number;
 }
 
+/** A short account of one project for the case studies page: the problem, what was done and what came of it. */
+export interface CaseStudy {
+  /** The project it describes. */
+  slug: string;
+  /** Two short paragraphs. */
+  body: string[];
+  /** The measured results. Each label reads on from its value, as in "43,800 test forecasts for each model". */
+  outcomes: Highlight[];
+}
+
 export interface ProfileLink {
   label: string;
   href: string;

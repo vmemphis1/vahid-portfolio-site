@@ -403,7 +403,7 @@ export function buildSystemPrompt(options: PromptOptions): string {
       `Intro: ${content.profile.intro}`,
       `About: ${content.profile.about.join(' ')}`,
       `Links: ${content.profile.links.map((l) => `${l.label} (${l.href})`).join(', ')}`,
-      'Site pages: Home (/), Projects (/projects), Contact (/contact).',
+      'Site pages: Home (/), Projects (/projects), Case studies (/case-studies), Contact (/contact).',
       currentPath ? `Visitor is currently viewing: ${currentPath}` : null,
     ]
       .filter(Boolean)

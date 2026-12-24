@@ -578,8 +578,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'life-story-collection',
-    title: 'Life story collection',
-    tagline: 'A public collection of life stories at paulbluett.com, with a private writing desk and a printable book.',
+    title: 'Life of Paul Bluett',
+    tagline: 'A public collection of stories at paulbluett.com, with a private writing desk and a printable PDF book.',
     summary: [
       'The site publishes one author’s life stories on their own domain. Readers browse the stories on a timeline by year, search them, and sort them by when they happened or when they were posted. Each story has its own page with a main photo and caption, and a shared link shows the story’s title, summary and photo.',
       'The author signs in to a private writing desk to draft, edit and publish each story, and to add one main photo with a caption. The desk accepts JPEG, PNG and WebP photos up to 10\u00a0MB. Drafts and their photos stay private until the story is published.',

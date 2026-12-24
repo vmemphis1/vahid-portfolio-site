@@ -6,7 +6,7 @@ export function SiteHeader() {
   const github = profile.links.find((l) => l.label === 'GitHub')?.href ?? null;
   return (
     <header>
-      <Container className="flex items-baseline justify-between gap-6 pt-8 pb-4 sm:pt-10">
+      <Container className="flex items-baseline justify-between gap-3 pt-8 pb-4 sm:pt-10">
         <HomeLink />
         <nav aria-label="Main">
           <NavLinks github={github} />
