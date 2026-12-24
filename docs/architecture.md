@@ -14,9 +14,9 @@ Every page is generated ahead of time and cached on Vercel's CDN. Data fetches c
 - **Given up:** a change made outside Supabase, such as a new GitHub commit, can take up to six hours to
   appear, because that is how often the Worker refreshes GitHub data.
 
-## About page: demos checked when someone looks
+## Case studies page: demos checked when someone looks
 
-The About page is static like the rest, but whether a demo is online cannot be decided at build time. Once the
+The case studies page is static like the rest, but whether a demo is online cannot be decided at build time. Once the
 page loads, the browser asks `/api/demos`, which opens the front page of every project with a demo address and
 reports whether it answered and how long it took to start. A demo is tried twice before it is called offline.
 
@@ -27,7 +27,7 @@ strings cannot flood the demos with requests.
   monitoring service to run.
 - **Given up:** no uptime history, because nothing is checked while nobody is looking.
 
-The case studies beside it live in `packages/content/src/case-studies.ts` and are bundled with the site rather than
+The case studies themselves live in `packages/content/src/case-studies.ts` and are bundled with the site rather than
 stored in Supabase. A test fails if one quotes a figure that its project's write-up does not contain.
 
 ## Search engines: IndexNow

@@ -1,6 +1,6 @@
 import type { Project } from '@portfolio/content';
 
-/** One project with a public demo, as the About page lists it. */
+/** One project with a public demo, as the case studies page lists it. */
 export interface Demo {
   slug: string;
   title: string;

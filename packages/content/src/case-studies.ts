@@ -1,7 +1,7 @@
 import type { CaseStudy } from './types';
 
 /**
- * The short case studies on the About page, in the order they are shown. Every figure comes from the project's own
+ * The short case studies on the case studies page, in the order they are shown. Every figure comes from the project's own
  * write-up in projects.ts, and a test checks that it still appears there.
  */
 export const caseStudies: CaseStudy[] = [

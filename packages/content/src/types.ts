@@ -71,7 +71,7 @@ export interface Project {
   sortOrder: number;
 }
 
-/** A short account of one project for the About page: the problem, what was done and what came of it. */
+/** A short account of one project for the case studies page: the problem, what was done and what came of it. */
 export interface CaseStudy {
   /** The project it describes. */
   slug: string;

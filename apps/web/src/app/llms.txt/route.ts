@@ -37,7 +37,7 @@ export async function GET() {
       '',
     );
   }
-  lines.push('## Case studies', '', `${config.siteUrl}/about#case-studies`, '');
+  lines.push('## Case studies', '', `${config.siteUrl}/case-studies`, '');
   for (const study of caseStudies) {
     const project = projects.find((p) => p.slug === study.slug);
     if (!project) continue;
