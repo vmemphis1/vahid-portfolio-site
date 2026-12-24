@@ -41,6 +41,22 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
   );
 }
 
+const statusTone = {
+  good: { text: 'text-good-text', dot: 'bg-good' },
+  bad: { text: 'text-critical-text', dot: 'bg-critical' },
+  idle: { text: 'text-ink-3', dot: 'border border-ink-3' },
+};
+
+/** A small dot and word, such as "Live". The word always carries the meaning, so the colour never has to. */
+export function Status({ tone, children }: { tone: keyof typeof statusTone; children: ReactNode }) {
+  return (
+    <span className={cx('inline-flex items-center gap-1.5 font-sans text-[12px]', statusTone[tone].text)}>
+      <span aria-hidden className={cx('size-1.5 rounded-full', statusTone[tone].dot)} />
+      {children}
+    </span>
+  );
+}
+
 export function ExternalLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cx('group inline-flex items-center gap-1 link-under', className)}>
