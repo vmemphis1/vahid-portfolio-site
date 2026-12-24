@@ -12,9 +12,10 @@ const links = [
 
 export function NavLinks({ github }: { github: string | null }) {
   const pathname = usePathname();
-  const item = 'link-sweep text-[16px] transition-colors';
+  // Slightly smaller and closer on the narrowest phones, where all four links only just fit.
+  const item = 'link-sweep text-[15px] transition-colors min-[22rem]:text-[16px]';
   return (
-    <ul className="flex items-baseline gap-4 min-[22rem]:gap-5 sm:gap-7">
+    <ul className="flex items-baseline gap-3 min-[22rem]:gap-5 sm:gap-7">
       {links.map((link) => {
         const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
