@@ -14,6 +14,17 @@ Every page is generated ahead of time and cached on Vercel's CDN. Data fetches c
 - **Given up:** a change made outside Supabase, such as a new GitHub commit, can take up to six hours to
   appear, because that is how often the Worker refreshes GitHub data.
 
+## Project pages: live sites checked when someone looks
+
+Project pages are static, but whether a project's own site is up cannot be decided at build time. Once the page
+loads, the browser asks `/api/live/<slug>`, which opens that site's front page, and the link then says "Live" or
+"Offline". It says "Visit" until the answer arrives or if the check cannot run. A site is tried twice before it is
+called offline, and one result is shared for 60 seconds, by the CDN and again inside the function.
+
+- **Gained:** the label is never more than about a minute old when the page opens, with no schedule, storage or
+  monitoring service to run.
+- **Given up:** no uptime history, because nothing is checked while nobody is looking.
+
 ## Search engines: IndexNow
 
 Bing, Yandex, Seznam, Naver and the other IndexNow engines are told about changed pages straight away
