@@ -37,9 +37,9 @@ const geistMono = Geist_Mono({ subsets: ['latin'], display: 'swap', preload: fal
 
 export const metadata: Metadata = {
   metadataBase: new URL(config.siteUrl),
-  title: { default: `${profile.name} · ${profile.role}`, template: `%s · ${profile.name}` },
+  title: { default: profile.name, template: `%s · ${profile.name}` },
   description: profile.intro,
-  openGraph: { type: 'website', siteName: profile.name, title: `${profile.name} · ${profile.role}`, description: profile.intro, locale: 'en_AU' },
+  openGraph: { type: 'website', siteName: profile.name, title: profile.name, description: profile.intro, locale: 'en_AU' },
   twitter: { card: 'summary_large_image' },
   alternates: { canonical: '/', types: { 'text/plain': '/llms.txt' } },
 };
