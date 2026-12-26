@@ -75,6 +75,13 @@ const PROJECT_ALIASES: Record<string, string[]> = {
     'paulbluett', 'paul', 'bluett', 'life story', 'stories', 'story', 'book', 'printable', 'reportlab',
     'vinext', 'drizzle', 'writing desk', 'a4',
   ],
+  'etf-portfolio-monitor': [
+    'etf', 'etfs', 'asx', 'monitor', 'rebalance', 'rebalancing', 'drift', 'moving average', 'raspberry', 'ntfy',
+  ],
+  'pi-privacy': [
+    'pi', 'raspberry', 'pi-hole', 'pihole', 'ad blocker', 'ad blocking', 'dns', 'unbound', 'tailscale', 'vpn',
+    'nordvpn', 'mullvad', 'wireguard', 'exit node', 'kill switch', 'nftables', 'privacy',
+  ],
   'multi-cloud-portfolio': [
     'portfolio', 'this site', 'website', 'webapp', 'multi-cloud', 'chatbot', 'chat', 'assistant', 'workers ai',
     'neurons', 'revalidation', 'revalidate', 'contact form', 'latency',
@@ -310,11 +317,11 @@ function formatProjectIndexLine(project: Project): string {
     .join('\n');
 }
 
+/** The full notes on one project. Its tagline and tech are left out, because the project index always lists them. */
 function formatProjectDetail(project: Project, skillMap: Map<string, Skill>, activity: ChatRepoActivity | null): string {
   const lines: string[] = [
     `### ${project.title} (/projects/${project.slug})`,
     `Category: ${project.category} | Status: ${project.status} | Year: ${project.year} | Host: ${HOST_LABEL[project.hosting.host]}`,
-    `Tagline: ${project.tagline}`,
     `Summary: ${project.summary.join(' ')}`,
     `Hosting rationale: ${project.hosting.rationale}`,
   ];
@@ -324,7 +331,6 @@ function formatProjectDetail(project: Project, skillMap: Map<string, Skill>, act
   if (project.highlights.length > 0) {
     lines.push(`Highlights: ${project.highlights.map((h) => `${h.label}: ${h.value}`).join(' | ')}`);
   }
-  lines.push(`Tech: ${project.tech.join(', ')}`);
   lines.push(`Learning objectives: ${project.learningObjectives.join(' ')}`);
   lines.push(`Key takeaways:\n${project.takeaways.map((t) => `- ${t}`).join('\n')}`);
   lines.push(
