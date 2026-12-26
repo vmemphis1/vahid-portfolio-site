@@ -34,6 +34,7 @@ export const skills: Skill[] = [
   { id: 'iac', name: 'Infrastructure as code', category: 'Cloud and delivery' },
   { id: 'ci', name: 'CI with GitHub Actions', category: 'Cloud and delivery' },
   { id: 'packaging', name: 'Python packaging and CLIs', category: 'Cloud and delivery' },
+  { id: 'linux', name: 'Linux and networking', category: 'Cloud and delivery' },
 
   { id: 'testing', name: 'Automated testing', category: 'Engineering practice' },
   { id: 'reproducibility', name: 'Reproducible research', category: 'Engineering practice' },
