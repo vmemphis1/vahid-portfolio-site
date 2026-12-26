@@ -6,7 +6,6 @@ import { cx } from './ui';
 
 const links = [
   { href: '/projects', label: 'Work' },
-  { href: '/case-studies', label: 'Case studies' },
   { href: '/contact', label: 'Contact' },
 ];
 
