@@ -13,11 +13,13 @@ export const revalidate = 3600;
 const NAME_START_MS = 60;
 /** How long the name has to itself after its last letter starts, before the rest of the page joins in. */
 const NAME_HOLD_MS = 320;
+/** How many projects the home page lists. The Work page has the rest. */
+const HOME_PROJECTS = 5;
 
 export default async function HomePage() {
   const { content } = await getContent();
   const { profile } = content;
-  const featured = content.projects.filter((p) => p.featured);
+  const featured = content.projects.filter((p) => p.featured).slice(0, HOME_PROJECTS);
   const github = profile.links.find((l) => l.label === 'GitHub');
   const name = timeTitle(profile.headline, NAME_START_MS);
   const after = name.last + NAME_HOLD_MS;
