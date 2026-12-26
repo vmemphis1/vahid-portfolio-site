@@ -55,9 +55,6 @@ invalid or unreachable falls back to the bundled copy.
 - **Given up:** two copies of the content. A test fails when `supabase/seed.sql` drifts from the bundled copy,
   and the README describes how to keep them in step.
 
-The case studies in `packages/content/src/case-studies.ts` are bundled only and are not stored in Supabase. A test
-fails if one quotes a figure that its project's write-up does not contain.
-
 The database is read-only to the public key. Row level security allows `select` only, and the migration also
 revokes write privileges from the API roles. The rebuild trigger lives in a `private` schema that the Data
 API does not expose, runs with an empty `search_path`, and reads the site URL and secret from Vault.

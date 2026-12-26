@@ -57,8 +57,12 @@ const config: NextConfig = {
   transpilePackages: ['@portfolio/content'],
   poweredByHeader: false,
   async redirects() {
-    // The old Skills page now lives on the home page.
-    return [{ source: '/skills', destination: '/#about', permanent: true }];
+    return [
+      // The old Skills page now lives on the home page.
+      { source: '/skills', destination: '/#about', permanent: true },
+      // The case studies page was removed. Each project it covered has its own page under Work.
+      { source: '/case-studies', destination: '/projects', permanent: true },
+    ];
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

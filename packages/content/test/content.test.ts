@@ -3,7 +3,6 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  caseStudies,
   localContent,
   mediaSources,
   providers,
@@ -82,20 +81,6 @@ describe('bundled content', () => {
       expect(p.weaknesses.length).toBeGreaterThan(0);
       expect(p.limits.length).toBeGreaterThan(0);
     }
-  });
-});
-
-describe('case studies', () => {
-  it('only quotes figures that the project’s own write-up gives', () => {
-    const untraced = caseStudies.flatMap((study) => {
-      const project = localContent.projects.find((p) => p.slug === study.slug);
-      if (!project) return [`${study.slug} is not a project`];
-      const writeUp = JSON.stringify(project);
-      const quoted = [...study.body, ...study.outcomes.map((o) => `${o.value} ${o.label}`)].join(' ');
-      const figures = quoted.match(/\d[\d,]*(?:\.\d+)?/g) ?? [];
-      return figures.filter((figure) => !writeUp.includes(figure)).map((figure) => `${study.slug}: ${figure}`);
-    });
-    expect(untraced).toEqual([]);
   });
 });
 

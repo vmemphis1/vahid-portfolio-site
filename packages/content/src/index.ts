@@ -1,4 +1,3 @@
-import { caseStudies } from './case-studies';
 import { MEDIA_MAX_WIDTH, isVariantSrc } from './media';
 import { profile } from './profile';
 import { projects } from './projects';
@@ -9,7 +8,7 @@ import type { Content, Project, Skill, SkillCategory } from './types';
 export * from './types';
 export * from './knowledge';
 export * from './media';
-export { caseStudies, profile, projects, providers, providerById, skillCategories, skills };
+export { profile, projects, providers, providerById, skillCategories, skills };
 
 /** The bundled content. The site falls back to it whenever Supabase is not configured or not reachable. */
 export const localContent: Content = { profile, skills, projects };
